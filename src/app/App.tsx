@@ -9,6 +9,7 @@ type ScreenName = "draw" | "sculpt" | "play" | "gallery";
 /** Screen switching follows the flow chart in docs/functional-design.md. */
 export function App() {
   const [screen, setScreen] = useState<ScreenName>("draw");
+  const [paper, setPaper] = useState<HTMLCanvasElement | null>(null);
 
   return (
     <>
@@ -16,11 +17,15 @@ export function App() {
       <div hidden={screen !== "draw"}>
         <DrawScreen
           onOpenGallery={() => setScreen("gallery")}
-          onSculpt={() => setScreen("sculpt")}
+          onSculpt={(drawn) => {
+            setPaper(drawn);
+            setScreen("sculpt");
+          }}
         />
       </div>
-      {screen === "sculpt" ? (
+      {screen === "sculpt" && paper ? (
         <SculptScreen
+          paper={paper}
           onBack={() => setScreen("draw")}
           onOpenGallery={() => setScreen("gallery")}
         />
