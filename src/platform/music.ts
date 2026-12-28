@@ -7,6 +7,8 @@ type Part = {
   gain: number;
   /** How long each note rings, in steps. */
   length: number;
+  /** Adds a quieter copy an octave up, as a share of `gain`. It makes the line sparkle. */
+  shine?: number;
 };
 
 type Tune = {
@@ -17,46 +19,47 @@ type Tune = {
 
 const _ = null;
 
-/** Short original loops of four bars, eight steps to the bar. */
+/** Short original loops of four bars, eight steps to the bar. All stay in bright major chords. */
 const TUNES: Record<MusicId, Tune> = {
-  // Unhurried, in C: a singing line over a rocking accompaniment.
+  // Easy-going, in C: a tune that climbs and comes back over a rocking accompaniment.
   calm: {
-    step: 60 / 84 / 2,
+    step: 60 / 104 / 2,
     parts: [
       {
         wave: "triangle",
         gain: 0.5,
-        length: 2.4,
+        length: 2.2,
+        shine: 0.3,
         notes: [
           76,
           _,
           79,
           _,
+          84,
+          _,
+          79,
+          _,
           81,
           _,
-          79,
+          84,
           _,
-          76,
+          81,
           _,
-          74,
-          _,
-          72,
-          _,
-          _,
-          _,
-          74,
-          _,
-          76,
+          77,
           _,
           79,
           _,
-          76,
+          83,
           _,
-          74,
+          86,
           _,
-          72,
+          83,
           _,
-          74,
+          84,
+          _,
+          79,
+          _,
+          84,
           _,
           _,
           _,
@@ -76,34 +79,34 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           67,
           _,
-          60,
+          65,
           _,
-          64,
-          _,
-          60,
-          _,
-          64,
-          _,
-          60,
+          69,
           _,
           65,
           _,
-          60,
+          69,
           _,
-          65,
+          67,
           _,
-          59,
+          71,
           _,
-          62,
+          67,
           _,
-          59,
+          71,
           _,
-          62,
+          64,
+          _,
+          67,
+          _,
+          64,
+          _,
+          67,
         ],
       },
       {
         wave: "sine",
-        gain: 0.55,
+        gain: 0.5,
         length: 3.5,
         notes: [
           48,
@@ -111,14 +114,6 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           _,
           55,
-          _,
-          _,
-          _,
-          45,
-          _,
-          _,
-          _,
-          52,
           _,
           _,
           _,
@@ -138,18 +133,27 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           _,
           _,
+          48,
+          _,
+          _,
+          _,
+          55,
+          _,
+          _,
+          _,
         ],
       },
     ],
   },
-  // Skipping along, in G: a busy tune over a bass that hops between two notes.
+  // Skipping along, in G: a busy tune, a hopping bass, and little chirps off the beat.
   bouncy: {
-    step: 60 / 126 / 2,
+    step: 60 / 138 / 2,
     parts: [
       {
         wave: "triangle",
         gain: 0.45,
         length: 1.1,
+        shine: 0.3,
         notes: [
           79,
           83,
@@ -157,32 +161,71 @@ const TUNES: Record<MusicId, Tune> = {
           83,
           79,
           _,
-          81,
-          _,
           83,
           _,
-          81,
-          79,
-          76,
+          84,
           _,
-          74,
+          88,
+          84,
+          79,
           _,
-          76,
-          79,
-          81,
-          79,
           76,
           _,
           79,
-          _,
-          81,
-          _,
           83,
+          86,
+          83,
+          91,
+          _,
+          86,
+          _,
+          86,
+          _,
           81,
+          78,
           79,
           _,
           _,
           _,
+        ],
+      },
+      {
+        wave: "square",
+        gain: 0.07,
+        length: 0.5,
+        notes: [
+          _,
+          71,
+          _,
+          71,
+          _,
+          71,
+          _,
+          71,
+          _,
+          72,
+          _,
+          72,
+          _,
+          72,
+          _,
+          72,
+          _,
+          71,
+          _,
+          71,
+          _,
+          71,
+          _,
+          71,
+          _,
+          69,
+          _,
+          69,
+          _,
+          69,
+          _,
+          69,
         ],
       },
       {
@@ -198,21 +241,21 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           50,
           _,
-          40,
+          48,
           _,
-          47,
-          _,
-          40,
-          _,
-          47,
+          55,
           _,
           48,
           _,
-          43,
-          _,
-          48,
+          55,
           _,
           43,
+          _,
+          50,
+          _,
+          43,
+          _,
+          50,
           _,
           50,
           _,
@@ -226,14 +269,15 @@ const TUNES: Record<MusicId, Tune> = {
       },
     ],
   },
-  // Slow and floating, in F: bell notes far apart over a rippling middle.
+  // Floating but sunny, in F: bell notes that rise at the end over a rippling middle.
   dreamy: {
-    step: 60 / 66 / 2,
+    step: 60 / 88 / 2,
     parts: [
       {
-        wave: "sine",
+        wave: "triangle",
         gain: 0.42,
-        length: 5,
+        length: 4,
+        shine: 0.4,
         notes: [
           84,
           _,
@@ -243,29 +287,29 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           77,
           _,
-          86,
+          88,
           _,
-          _,
-          81,
-          _,
-          _,
-          77,
-          _,
-          82,
-          _,
-          _,
-          77,
-          _,
-          _,
-          74,
           _,
           84,
           _,
           _,
           79,
           _,
+          86,
           _,
-          76,
+          _,
+          82,
+          _,
+          _,
+          77,
+          _,
+          84,
+          _,
+          _,
+          88,
+          _,
+          _,
+          91,
           _,
         ],
       },
@@ -274,8 +318,8 @@ const TUNES: Record<MusicId, Tune> = {
         gain: 0.2,
         length: 1.6,
         notes: [
-          65, 69, 72, 69, 65, 69, 72, 69, 62, 65, 69, 65, 62, 65, 69, 65, 58,
-          62, 65, 62, 58, 62, 65, 62, 60, 64, 67, 64, 60, 64, 67, 64,
+          65, 69, 72, 69, 65, 69, 72, 69, 64, 67, 72, 67, 64, 67, 72, 67, 62,
+          65, 70, 65, 62, 65, 70, 65, 64, 67, 72, 67, 64, 67, 72, 67,
         ],
       },
       {
@@ -291,7 +335,7 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           _,
           _,
-          38,
+          48,
           _,
           _,
           _,
@@ -299,7 +343,7 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           _,
           _,
-          34,
+          46,
           _,
           _,
           _,
@@ -307,7 +351,7 @@ const TUNES: Record<MusicId, Tune> = {
           _,
           _,
           _,
-          36,
+          48,
           _,
           _,
           _,
@@ -354,16 +398,24 @@ export function loopTune(
         const midi = part.notes[step];
         if (midi === null || midi === undefined) continue;
         const end = nextAt + part.length * tune.step;
-        const oscillator = context.createOscillator();
-        const envelope = context.createGain();
-        oscillator.type = part.wave;
-        oscillator.frequency.value = frequency(midi);
-        envelope.gain.setValueAtTime(0.0001, nextAt);
-        envelope.gain.exponentialRampToValueAtTime(part.gain, nextAt + 0.02);
-        envelope.gain.exponentialRampToValueAtTime(0.0001, end);
-        oscillator.connect(envelope).connect(output);
-        oscillator.start(nextAt);
-        oscillator.stop(end + 0.02);
+        const layers = part.shine
+          ? [
+              { hertz: frequency(midi), gain: part.gain },
+              { hertz: frequency(midi + 12), gain: part.gain * part.shine },
+            ]
+          : [{ hertz: frequency(midi), gain: part.gain }];
+        for (const layer of layers) {
+          const oscillator = context.createOscillator();
+          const envelope = context.createGain();
+          oscillator.type = part.wave;
+          oscillator.frequency.value = layer.hertz;
+          envelope.gain.setValueAtTime(0.0001, nextAt);
+          envelope.gain.exponentialRampToValueAtTime(layer.gain, nextAt + 0.02);
+          envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+          oscillator.connect(envelope).connect(output);
+          oscillator.start(nextAt);
+          oscillator.stop(end + 0.02);
+        }
       }
       step = (step + 1) % steps;
       nextAt += tune.step;
