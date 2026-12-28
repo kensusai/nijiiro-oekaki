@@ -8,7 +8,7 @@
 
 - 概要は `docs/project-overview.md`、要件は `docs/requirements.md`(要件ID `REQ-xxx`)。実装判断はこの2つを根拠にする。
 - `design/reference/sample.html` は参考のサンプル。仕様の根拠にしない。
-- 動作確認の実機は Android スマホのみ。
+- 動作確認の実機は Android スマホのみ。iOS はシミュレータで確認する。
 
 検出された技術スタック: **React + TypeScript + Vitest**
 
@@ -27,6 +27,7 @@
 ## ディレクトリ構成
 
 - `android/` — Capacitor が作る Android のプロジェクト(`npm run android:sync` で Web の成果物を反映する)
+- `ios/` — Capacitor が作る iOS のプロジェクト(`npm run ios:sync` で Web の成果物を反映する。ビルドの手順は `docs/deployment.md`)
 - `src/` — アプリのコード。中の構成と依存方向は `docs/architecture.md`
 - `tests/` — リポジトリ全体の決まりのテスト
 - `design/mockups/` — デザインモック(B2案が仕様)。`design/reference/sample.html` は参考のサンプルで仕様ではない
