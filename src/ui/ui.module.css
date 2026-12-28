@@ -57,6 +57,18 @@
   opacity: 0.45;
 }
 
+/* Six buttons across the top do not fit a narrow phone at full size. */
+@media (max-width: 400px) {
+  .group {
+    gap: 6px;
+  }
+
+  .iconButton {
+    width: 46px;
+    height: 46px;
+  }
+}
+
 .toolRow {
   composes: glass;
   display: grid;

@@ -59,6 +59,9 @@ type DrawScreenProps = {
   onChange: () => void;
   onOpenGallery: () => void;
   onOpenPlay: () => void;
+  /** Whether background music is playing; the music button shows it. */
+  musicOn: boolean;
+  onNextMusic: () => void;
   playSound: (sound: SoundName) => void;
   /** Receives the paper bitmap when the child asks to turn the drawing into a solid. */
   onSculpt: (paper: HTMLCanvasElement) => void;
@@ -69,6 +72,8 @@ export function DrawScreen({
   onChange,
   onOpenGallery,
   onOpenPlay,
+  musicOn,
+  onNextMusic,
   playSound,
   onSculpt,
 }: DrawScreenProps) {
@@ -157,6 +162,11 @@ export function DrawScreen({
             onPress={onOpenGallery}
           />
           <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
+          <IconButton
+            icon={musicOn ? "music" : "musicOff"}
+            label="おんがくを かえる"
+            onPress={onNextMusic}
+          />
         </Group>
         <Group>
           <IconButton

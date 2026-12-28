@@ -5,6 +5,7 @@ import {
   removePiece,
   serializePlaza,
 } from "./plaza";
+import { parseSettings, type Settings, serializeSettings } from "./settings";
 import type { SolidShape } from "./solid/solid";
 import { SAVE_FORMAT_VERSION } from "./version";
 
@@ -61,6 +62,8 @@ export type ArtworkStore = {
   /** The plaza, without solids whose work has been deleted. */
   loadPlaza: () => Promise<Plaza>;
   savePlaza: (plaza: Plaza) => Promise<void>;
+  loadSettings: () => Promise<Settings>;
+  saveSettings: (settings: Settings) => Promise<void>;
 };
 
 type Clock = { now: () => number; newId: () => string };
@@ -74,6 +77,7 @@ const defaultClock: Clock = {
 const WORKS = "works";
 const DRAFT = "draft.json";
 const PLAZA = "plaza.json";
+const SETTINGS = "settings.json";
 
 function isShape(value: unknown): value is SolidShape {
   return value === "balloon" || value === "cookie";
@@ -210,6 +214,11 @@ export function createArtworkStore(
       ),
 
     savePlaza: (plaza) => files.write(PLAZA, serializePlaza(plaza)),
+
+    loadSettings: async () => parseSettings(await files.read(SETTINGS)),
+
+    saveSettings: (settings) =>
+      files.write(SETTINGS, serializeSettings(settings)),
   };
 }
 

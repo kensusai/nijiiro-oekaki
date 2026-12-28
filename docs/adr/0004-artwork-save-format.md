@@ -11,6 +11,7 @@ works/<作品ID>/meta.json   … { version, id, createdAt, updatedAt, shape }
 works/<作品ID>/paper.txt   … 絵(1024×1024 の PNG を data URL の文字列にしたもの)
 works/<作品ID>/thumb.txt   … 一覧用の小さい絵(同じく data URL)
 draft.json                 … 描きかけ { version, artworkId, shape, paper }
+settings.json              … 設定 { version, music }(music は曲の名前か null)
 plaza.json                 … ひろば { version, pieces: [{ artworkId, u, v }], background }
 ```
 

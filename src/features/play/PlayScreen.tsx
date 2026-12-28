@@ -32,6 +32,9 @@ type PlayScreenProps = {
     id: string,
   ) => Promise<{ shape: SolidShape; paper: string } | null>;
   playSound: (sound: SoundName) => void;
+  /** Whether background music is playing; the music button shows it. */
+  musicOn: boolean;
+  onNextMusic: () => void;
   onBack: () => void;
 };
 
@@ -64,6 +67,8 @@ export function PlayScreen({
   savePlaza,
   loadPaper,
   playSound,
+  musicOn,
+  onNextMusic,
   onBack,
 }: PlayScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -194,6 +199,11 @@ export function PlayScreen({
           ひろば
         </h1>
         <Group>
+          <IconButton
+            icon={musicOn ? "music" : "musicOff"}
+            label="おんがくを かえる"
+            onPress={onNextMusic}
+          />
           <IconButton
             icon="scenery"
             label="はいけいを かえる"

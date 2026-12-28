@@ -135,6 +135,21 @@ const ICONS = {
       <path {...stroke} d="M3.5 17.5l5-5 3.5 3.5 3-3 5.5 5.5" />
     </>
   ),
+  music: (
+    <>
+      <path {...stroke} d="M9 17.5V6l10-2v11.5" />
+      <circle {...stroke} cx="6.5" cy="17.5" r="2.5" />
+      <circle {...stroke} cx="16.5" cy="15.5" r="2.5" />
+    </>
+  ),
+  musicOff: (
+    <>
+      <path {...stroke} d="M9 17.5V6l10-2v11.5" />
+      <circle {...stroke} cx="6.5" cy="17.5" r="2.5" />
+      <circle {...stroke} cx="16.5" cy="15.5" r="2.5" />
+      <path {...stroke} strokeWidth={2.6} d="M4 4l16 16" />
+    </>
+  ),
   plus: <path {...stroke} strokeWidth={3} d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

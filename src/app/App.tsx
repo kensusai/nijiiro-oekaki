@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createArtworkStore } from "../core/artworkStore";
+import { type MusicId, nextMusic } from "../core/settings";
 import type { SolidShape } from "../core/solid/solid";
 import { DrawScreen, type PaperHandle } from "../features/draw/DrawScreen";
 import {
@@ -34,10 +35,37 @@ export function App() {
   const [works, setWorks] = useState<GalleryWorks>({ status: "loading" });
   // Where the back button of the plaza leads.
   const [playFrom, setPlayFrom] = useState<ScreenName>("gallery");
+  const [music, setMusic] = useState<MusicId | null>(null);
   const paperRef = useRef<PaperHandle | null>(null);
   // Changes on every stroke; kept in a ref so drawing never re-renders the app.
   const currentRef = useRef<Current>(BLANK);
   const draftTimer = useRef<number | null>(null);
+
+  // The tune chosen last time comes back when the app opens.
+  useEffect(() => {
+    let active = true;
+    store.loadSettings().then(
+      (settings) => {
+        if (!active || settings.music === null) return;
+        setMusic(settings.music);
+        sound.setMusic(settings.music);
+      },
+      () => {
+        // Unreadable settings mean no music, which is also the default.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [store, sound]);
+
+  const handleNextMusic = () => {
+    const next = nextMusic(music);
+    setMusic(next);
+    sound.setMusic(next);
+    // Losing this choice costs one tap next time; nothing to tell the child.
+    store.saveSettings({ music: next }).catch(() => {});
+  };
 
   const refreshWorks = useCallback(async () => {
     try {
@@ -204,6 +232,8 @@ export function App() {
           onOpenGallery={openGallery}
           onOpenPlay={() => openPlay("draw")}
           playSound={sound.play}
+          musicOn={music !== null}
+          onNextMusic={handleNextMusic}
           onSculpt={() => {
             sound.play("sculpt");
             setScreen("sculpt");
@@ -252,6 +282,8 @@ export function App() {
               : null;
           }}
           playSound={sound.play}
+          musicOn={music !== null}
+          onNextMusic={handleNextMusic}
           onBack={() => setScreen(playFrom)}
         />
       ) : null}

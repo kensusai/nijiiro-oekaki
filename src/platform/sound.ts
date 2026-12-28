@@ -1,4 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import type { MusicId } from "../core/settings";
+import { loopTune } from "./music";
 
 /** Every sound effect the app can make. The first six match the drawing tools. */
 export type SoundName =
@@ -20,6 +22,8 @@ export type SoundName =
 export type SoundPlayer = {
   /** Plays a short effect. Silent when the device is in silent or vibrate mode. */
   play: (sound: SoundName) => void;
+  /** Starts a background tune, replacing the current one. Pass null for no music. */
+  setMusic: (music: MusicId | null) => void;
 };
 
 /** Implemented natively in android/app/src/main/java/.../RingerPlugin.java. */
@@ -29,6 +33,8 @@ type RingerPlugin = { isSilent: () => Promise<{ silent: boolean }> };
 const RINGER_FRESH_MS = 3000;
 /** Overall loudness; effects are feedback, not music. */
 const MASTER_GAIN = 0.5;
+/** Music stays well under the effects, so they still stand out. */
+const MUSIC_GAIN = 0.16;
 
 type Voice = {
   /** Seconds after the effect starts. */
@@ -138,21 +144,57 @@ export function createSoundPlayer(): SoundPlayer {
     if (document.visibilityState === "visible") readRinger();
   });
 
-  const play = (sound: SoundName) => {
+  const refreshRinger = () => {
     if (ringer && performance.now() - ringerReadAt > RINGER_FRESH_MS) {
       readRinger();
     }
+  };
+
+  /** The audio output, made on first use. Browsers keep it suspended until the first touch. */
+  const output = (): { context: AudioContext; master: GainNode } => {
+    if (!context || !master) {
+      context = new AudioContext();
+      master = context.createGain();
+      master.gain.value = MASTER_GAIN;
+      master.connect(context.destination);
+    }
+    if (context.state === "suspended") void context.resume();
+    return { context, master };
+  };
+
+  let stopMusic: (() => void) | null = null;
+  let musicBus: GainNode | null = null;
+  const setMusic = (music: MusicId | null) => {
+    stopMusic?.();
+    stopMusic = null;
+    // Cut the notes of the old tune that are still ringing.
+    musicBus?.disconnect();
+    musicBus = null;
+    if (music === null) return;
+    try {
+      const { context, master } = output();
+      const bus = context.createGain();
+      bus.gain.value = MUSIC_GAIN / MASTER_GAIN;
+      bus.connect(master);
+      musicBus = bus;
+      stopMusic = loopTune(context, bus, music, () => {
+        refreshRinger();
+        return !silent && document.visibilityState === "visible";
+      });
+    } catch {
+      // No music is better than an app that stops working.
+    }
+  };
+  // A tune chosen on an earlier day starts with the first touch, when audio is allowed to run.
+  document.addEventListener("pointerdown", () => {
+    if (stopMusic && context?.state === "suspended") void context.resume();
+  });
+
+  const play = (sound: SoundName) => {
+    refreshRinger();
     if (silent) return;
     try {
-      if (!context) {
-        context = new AudioContext();
-        master = context.createGain();
-        master.gain.value = MASTER_GAIN;
-        master.connect(context.destination);
-      }
-      // Browsers start audio suspended until the first touch; effects follow touches.
-      if (context.state === "suspended") void context.resume();
-      if (!master) return;
+      const { context, master } = output();
       const start = context.currentTime + 0.005;
       const effect = EFFECTS[sound];
 
@@ -206,5 +248,5 @@ export function createSoundPlayer(): SoundPlayer {
     }
   };
 
-  return { play };
+  return { play, setMusic };
 }
