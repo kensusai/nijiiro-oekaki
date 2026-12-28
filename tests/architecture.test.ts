@@ -44,7 +44,7 @@ function parts(file: string): string[] {
   return relative(SRC, file).split(sep);
 }
 
-export function violationsIn(files: readonly string[]): string[] {
+function violationsIn(files: readonly string[]): string[] {
   const violations: string[] = [];
   for (const file of files) {
     const from = parts(file);
