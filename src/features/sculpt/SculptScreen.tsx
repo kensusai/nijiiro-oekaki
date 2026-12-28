@@ -184,31 +184,33 @@ export function SculptScreen({
         ) : null}
         <Hint>{hint}</Hint>
       </div>
-      <div className={styles.shapePick}>
-        {SHAPES.map((each) => (
-          <button
-            key={each.id}
-            type="button"
-            className={
-              each.id === shape
-                ? `${styles.shape} ${styles.shapeActive}`
-                : styles.shape
-            }
-            aria-pressed={each.id === shape}
-            disabled={busy}
-            onClick={() => handleShape(each.id)}
-          >
-            <span className={each.mark} />
-            <span>{each.name}</span>
-          </button>
-        ))}
+      <div className={styles.bottom}>
+        <div className={styles.shapePick}>
+          {SHAPES.map((each) => (
+            <button
+              key={each.id}
+              type="button"
+              className={
+                each.id === shape
+                  ? `${styles.shape} ${styles.shapeActive}`
+                  : styles.shape
+              }
+              aria-pressed={each.id === shape}
+              disabled={busy}
+              onClick={() => handleShape(each.id)}
+            >
+              <span className={each.mark} />
+              <span>{each.name}</span>
+            </button>
+          ))}
+        </div>
+        <BigButton
+          icon="gallery"
+          label="さくひんばこに いれる"
+          disabled={busy}
+          onPress={handleSave}
+        />
       </div>
-      <BigButton
-        icon="gallery"
-        label="さくひんばこに いれる"
-        disabled={busy}
-        onPress={handleSave}
-      />
     </Screen>
   );
 }

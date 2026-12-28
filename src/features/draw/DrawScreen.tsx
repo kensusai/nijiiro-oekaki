@@ -153,7 +153,7 @@ export function DrawScreen({
   };
 
   return (
-    <Screen>
+    <Screen layout="side">
       <TopBar>
         <Group>
           <IconButton

@@ -112,3 +112,34 @@
   background: var(--active-bg);
   box-shadow: var(--active-shadow);
 }
+
+/* Beside the controls when the screen is wider than tall (see .screenSide in ui.module.css). */
+@media (orientation: landscape) {
+  .paperArea {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .stampSlot {
+    align-self: end;
+  }
+}
+
+/* Eight colours and three sizes need tighter spacing on a narrow phone. */
+@media (max-width: 400px) {
+  .paletteRow {
+    gap: 6px;
+  }
+
+  .palette {
+    padding: 10px 6px;
+  }
+
+  .sizePick {
+    padding: 0 4px;
+  }
+
+  .sizeButton {
+    width: 28px;
+  }
+}

@@ -7,17 +7,24 @@ type ScreenProps = {
   variant?: "paper" | "scene";
   /** Set when the screen shows a dark backdrop, so the glass controls stay readable. */
   onDark?: boolean;
+  /**
+   * "side" puts the controls in a column beside the main area when the screen is wider than
+   * tall. The feature places its main area in the first column.
+   */
+  layout?: "stack" | "side";
   children: ReactNode;
 };
 
 export function Screen({
   variant = "paper",
   onDark = false,
+  layout = "stack",
   children,
 }: ScreenProps) {
   const classNames = [styles.screen];
   if (variant === "scene") classNames.push(styles.screenScene);
   if (onDark) classNames.push(styles.screenOnDark);
+  if (layout === "side") classNames.push(styles.screenSide);
   return <main className={classNames.join(" ")}>{children}</main>;
 }
 
