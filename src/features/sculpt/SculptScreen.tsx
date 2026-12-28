@@ -121,7 +121,7 @@ export function SculptScreen({
     const stage = stageRef.current;
     if (!stage) return;
     setMovie("busy");
-    const video = await stage.recordTurn(PHOTO_BACKDROP, (progress) => {
+    const video = await stage.recordSway(PHOTO_BACKDROP, (progress) => {
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleX(${progress})`;
       }
@@ -164,7 +164,7 @@ export function SculptScreen({
           />
           <IconButton
             icon="movie"
-            label="まわる どうがを とる"
+            label="どうがを とる"
             disabled={busy}
             onPress={handleMovie}
           />

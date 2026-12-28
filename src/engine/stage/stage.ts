@@ -58,12 +58,13 @@ export type Stage = {
   /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
   capture: (backdrop: CaptureBackdrop) => string;
   /**
-   * Records a video of the solid turning once, over a backdrop of the given colours.
+   * Records a video of the solid turning slowly to one side and the other, over a backdrop of
+   * the given colours.
    * Touches are ignored meanwhile.
    * @param onProgress Called every frame with 0 to 1.
    * @returns the video, or null when this device cannot record or nothing is shown.
    */
-  recordTurn: (
+  recordSway: (
     backdrop: CaptureBackdrop,
     onProgress: (progress: number) => void,
   ) => Promise<Blob | null>;
@@ -82,8 +83,9 @@ const FLOAT_HEIGHT = 0.6;
 const FLOOR_Y = -0.9;
 /** Seconds the solid takes to pop in after it is set. */
 const POP_SECONDS = 0.45;
-/** Length of a recorded turn. */
+/** Length of a recorded video, and how far the solid turns to each side in it (radians). */
 const TURN_SECONDS = 4;
+const SWAY_ANGLE = 0.7;
 /** A touch shorter and steadier than this is a tap, not a drag. */
 const TAP_MAX_MS = 280;
 const TAP_MAX_MOVE = 12;
@@ -332,7 +334,7 @@ export function createStage(
     onProgress: (progress: number) => void;
     resolve: (video: Blob | null) => void;
   } | null = null;
-  const recordTurn: Stage["recordTurn"] = (backdrop, onProgress) =>
+  const recordSway: Stage["recordSway"] = (backdrop, onProgress) =>
     new Promise((resolve) => {
       const recorder = solid && !turn ? startRecording(canvas, backdrop) : null;
       if (!recorder) {
@@ -352,9 +354,13 @@ export function createStage(
     previous = now;
     let turnProgress = 0;
     if (turn) {
-      // One steady turn, facing front at both ends so the video loops cleanly.
+      // A slow look to one side, then the other, facing front at both ends so the video loops.
       turnProgress = Math.min(1, (now - turn.start) / (TURN_SECONDS * 1000));
-      pivot.rotation.set(0, turnProgress * Math.PI * 2, 0);
+      pivot.rotation.set(
+        0,
+        Math.sin(turnProgress * Math.PI * 2) * SWAY_ANGLE,
+        0,
+      );
     } else if (pointers.size === 0) {
       pivot.rotation.y += AUTO_SPIN * delta;
     }
@@ -399,7 +405,7 @@ export function createStage(
   return {
     setSolid,
     capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
-    recordTurn,
+    recordSway,
     dispose: () => {
       renderer.setAnimationLoop(null);
       turn?.resolve(null);
