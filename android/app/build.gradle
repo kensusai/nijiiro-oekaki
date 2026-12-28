@@ -22,8 +22,29 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The signing key is kept outside the repository. Its location and passwords are read from
+    // ~/.nijiiro-oekaki/keystore.properties (see docs/deployment.md). Without that file the
+    // release build still works but comes out unsigned.
+    def keystoreFile = new File(System.getProperty("user.home"), ".nijiiro-oekaki/keystore.properties")
+    def keystore = new Properties()
+    if (keystoreFile.exists()) {
+        keystoreFile.withInputStream { keystore.load(it) }
+    }
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystore["storeFile"])
+                storePassword keystore["storePassword"]
+                keyAlias keystore["keyAlias"]
+                keyPassword keystore["keyPassword"]
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
