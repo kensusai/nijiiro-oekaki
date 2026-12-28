@@ -18,6 +18,7 @@ import {
   createPlazaStage,
   type PlazaStage,
 } from "../../engine/stage/plazaStage";
+import { savePhoto } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
 import { Group, Hint, IconButton, Screen, TopBar } from "../../ui/controls";
 import styles from "./PlayScreen.module.css";
@@ -44,6 +45,15 @@ const BACKDROPS: Record<PlazaBackground, string | undefined> = {
   forest: styles.forest,
   water: styles.water,
   space: styles.space,
+};
+
+/** Plain colours standing in for each ground in a saved picture, top first. */
+const PHOTO_BACKDROPS: Record<PlazaBackground, readonly [string, string]> = {
+  rainbow: ["#ffd9ec", "#cfd8ff"],
+  meadow: ["#d2f5a6", "#8fdc7c"],
+  forest: ["#5fae63", "#2f7d4f"],
+  water: ["#8fe6f2", "#2a6fc4"],
+  space: ["#1c1450", "#15103c"],
 };
 
 const SLOTS = Array.from({ length: PLAZA_CAPACITY }, (_, slot) => slot);
@@ -77,6 +87,9 @@ export function PlayScreen({
   const plazaRef = useRef<Plaza>(EMPTY_PLAZA);
   const [plaza, setPlaza] = useState<Plaza>(EMPTY_PLAZA);
   const [ready, setReady] = useState(false);
+  const [photo, setPhoto] = useState<"idle" | "busy" | "saved" | "failed">(
+    "idle",
+  );
   // The props are read through a ref so the stage is set up once, not on every render.
   const io = useRef({ loadPlaza, savePlaza, loadPaper, playSound });
   io.current = { loadPlaza, savePlaza, loadPaper, playSound };
@@ -173,13 +186,30 @@ export function PlayScreen({
       });
   };
 
+  const handlePhoto = async () => {
+    const picture = stageRef.current?.capture(
+      PHOTO_BACKDROPS[plazaRef.current.background],
+    );
+    if (!picture) return;
+    setPhoto("busy");
+    const saved = await savePhoto(picture);
+    if (saved) playSound("save");
+    setPhoto(saved ? "saved" : "failed");
+    // The message makes way for the usual hint after a moment.
+    window.setTimeout(() => setPhoto("idle"), 2500);
+  };
+
   const full = isFull(plaza);
   const hint =
-    works.length === 0
-      ? "さくひんばこに えを いれると あそべるよ"
-      : plaza.pieces.length === 0
-        ? "したの えを おすと でてくるよ"
-        : "ゆびで つかんで うごかせるよ";
+    photo === "saved"
+      ? "しゃしんに いれたよ"
+      : photo === "failed"
+        ? "しゃしんに いれられなかったよ"
+        : works.length === 0
+          ? "さくひんばこに えを いれると あそべるよ"
+          : plaza.pieces.length === 0
+            ? "したの えを おすと でてくるよ"
+            : "ゆびで つかんで うごかせるよ";
 
   return (
     <Screen variant="scene" onDark={plaza.background === "space"}>
@@ -203,6 +233,12 @@ export function PlayScreen({
             icon={musicOn ? "music" : "musicOff"}
             label="おんがくを かえる"
             onPress={onNextMusic}
+          />
+          <IconButton
+            icon="photo"
+            label="しゃしんを とる"
+            disabled={!ready || photo === "busy"}
+            onPress={handlePhoto}
           />
           <IconButton
             icon="scenery"

@@ -23,6 +23,7 @@ import {
   WebGLRenderer,
 } from "three";
 import type { SolidMesh } from "../../core/solid/solid";
+import { type CaptureBackdrop, captureScene } from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
 import {
   createSolidKit,
@@ -49,6 +50,8 @@ export type Stage = {
     paper: HTMLCanvasElement,
     finish: SolidFinish,
   ) => void;
+  /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
+  capture: (backdrop: CaptureBackdrop) => string;
   /** Stops rendering and releases GPU resources. */
   dispose: () => void;
 };
@@ -341,6 +344,7 @@ export function createStage(
 
   return {
     setSolid,
+    capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
     dispose: () => {
       renderer.setAnimationLoop(null);
       observer.disconnect();

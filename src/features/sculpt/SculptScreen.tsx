@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import { createStage, type Stage } from "../../engine/stage/stage";
+import { savePhoto } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
 import {
   BigButton,
@@ -20,6 +21,9 @@ const SHAPES = [
   name: string;
   mark: string | undefined;
 }[];
+
+/** Stands in for the page background, which a picture of the 3D canvas does not include. */
+const PHOTO_BACKDROP = ["#ffd9ec", "#cfd8ff"] as const;
 
 type SculptScreenProps = {
   /** The drawing to turn into a solid. */
@@ -51,6 +55,9 @@ export function SculptScreen({
   const [shape, setShape] = useState<SolidShape>(initialShape);
   const playSoundRef = useRef(playSound);
   playSoundRef.current = playSound;
+  const [photo, setPhoto] = useState<"idle" | "busy" | "saved" | "failed">(
+    "idle",
+  );
   const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
 
   useEffect(() => {
@@ -94,6 +101,26 @@ export function SculptScreen({
     if (!saved) setSaving("failed");
   };
 
+  const handlePhoto = async () => {
+    const picture = stageRef.current?.capture(PHOTO_BACKDROP);
+    if (!picture) return;
+    setPhoto("busy");
+    const saved = await savePhoto(picture);
+    if (saved) playSound("save");
+    setPhoto(saved ? "saved" : "failed");
+    // The message makes way for the usual hint after a moment.
+    window.setTimeout(() => setPhoto("idle"), 2500);
+  };
+
+  const hint =
+    saving === "failed"
+      ? "いれられなかったよ もういちど おしてね"
+      : photo === "saved"
+        ? "しゃしんに いれたよ"
+        : photo === "failed"
+          ? "しゃしんに いれられなかったよ"
+          : "ゆびで くるくる まわせるよ";
+
   return (
     <Screen variant="scene">
       <canvas ref={canvasRef} className={styles.stage} />
@@ -102,6 +129,12 @@ export function SculptScreen({
           <IconButton icon="back" label="もどる" onPress={onBack} />
         </Group>
         <Group>
+          <IconButton
+            icon="photo"
+            label="しゃしんを とる"
+            disabled={photo === "busy"}
+            onPress={handlePhoto}
+          />
           <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
           <IconButton
             icon="gallery"
@@ -111,11 +144,7 @@ export function SculptScreen({
         </Group>
       </TopBar>
       <div className={styles.spacer}>
-        <Hint>
-          {saving === "failed"
-            ? "いれられなかったよ もういちど おしてね"
-            : "ゆびで くるくる まわせるよ"}
-        </Hint>
+        <Hint>{hint}</Hint>
       </div>
       <div className={styles.shapePick}>
         {SHAPES.map((each) => (
