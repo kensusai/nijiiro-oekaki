@@ -196,6 +196,7 @@ export function App() {
           onReady={handlePaperReady}
           onChange={handlePaperChange}
           onOpenGallery={openGallery}
+          onOpenPlay={() => openPlay("draw")}
           onSculpt={() => setScreen("sculpt")}
         />
       </div>

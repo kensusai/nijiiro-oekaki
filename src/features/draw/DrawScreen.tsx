@@ -57,6 +57,7 @@ type DrawScreenProps = {
   /** Called whenever the picture changes. */
   onChange: () => void;
   onOpenGallery: () => void;
+  onOpenPlay: () => void;
   /** Receives the paper bitmap when the child asks to turn the drawing into a solid. */
   onSculpt: (paper: HTMLCanvasElement) => void;
 };
@@ -65,6 +66,7 @@ export function DrawScreen({
   onReady,
   onChange,
   onOpenGallery,
+  onOpenPlay,
   onSculpt,
 }: DrawScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -146,6 +148,7 @@ export function DrawScreen({
             label="さくひんばこ"
             onPress={onOpenGallery}
           />
+          <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
         </Group>
         <Group>
           <IconButton
