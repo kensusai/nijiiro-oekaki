@@ -74,6 +74,16 @@ test("in a small shape, a smaller gap is still bridged", () => {
   expect(data[(5 * size + 5) * 4 + 3]).toBe(0);
 });
 
+test("tapping the background fills all of it, gaps or not", () => {
+  const { data, size } = bigBox(4);
+  floodFill(data, size, size, 5, 5, RED, 48, 4);
+  const red = (x: number, y: number) => data[(y * size + x) * 4];
+  expect(red(5, 5)).toBe(255);
+  expect(red(75, 75)).toBe(255);
+  // The box is not closed, so the background colour gets into it as well.
+  expect(red(40, 40)).toBe(255);
+});
+
 test("a wide gap still lets the colour out", () => {
   const { data, size } = bigBox(14);
   floodFill(data, size, size, 40, 40, RED, 48, 4);
