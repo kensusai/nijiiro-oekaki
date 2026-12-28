@@ -2,12 +2,19 @@ export type Rect = { x: number; y: number; width: number; height: number };
 
 /** How different (0-255) a pixel may be from the tapped one and still be filled. */
 const DEFAULT_TOLERANCE = 48;
+/**
+ * Gaps in an outline up to about twice this many pixels wide are treated as closed, so a shape
+ * a child did not quite finish can still be filled without the colour escaping.
+ */
+const DEFAULT_GAP_RADIUS = 20;
 
 /**
  * Bucket fill: colours the tapped area and everything connected to it that looks the same.
+ * Small gaps in the surrounding lines are bridged, and the bridge takes the colour too.
  * Soft edges of neighbouring lines are tinted underneath so no pale halo is left.
  *
  * @param data  RGBA pixels, modified in place.
+ * @param gapRadius Half the widest gap to bridge, in pixels. 0 bridges nothing.
  * @returns the changed rectangle, or null when nothing changed.
  */
 export function floodFill(
@@ -18,6 +25,7 @@ export function floodFill(
   seedY: number,
   fill: readonly [number, number, number],
   tolerance: number = DEFAULT_TOLERANCE,
+  gapRadius: number = DEFAULT_GAP_RADIUS,
 ): Rect | null {
   const sx = Math.floor(seedX);
   const sy = Math.floor(seedY);
@@ -53,40 +61,49 @@ export function floodFill(
     );
   };
 
-  const filled = new Uint8Array(width * height);
-  const stack: number[] = [sy * width + sx];
+  const count = width * height;
+  const open = new Uint8Array(count);
+  for (let pixel = 0; pixel < count; pixel++) {
+    if (matches(pixel)) open[pixel] = 1;
+  }
+  const seedPixel = sy * width + sx;
+  if (!open[seedPixel]) return null;
+
+  // Lines with their small gaps bridged. A tap inside a space narrower than a gap lands on a
+  // bridge; then gaps are not bridged at all, so that such a space can still be filled.
+  let walls = gapRadius > 0 ? closeGaps(open, width, height, gapRadius) : null;
+  if (walls?.[seedPixel]) walls = null;
+
+  // Spread from the tap. Bridged pixels take the colour too (that is what closes the gap), but
+  // the colour never steps from a bridge back into free space, so it cannot get out through one.
+  const filled = new Uint8Array(count);
+  const stack = new Int32Array(count);
+  let size = 0;
+  stack[size++] = seedPixel;
+  filled[seedPixel] = 1;
   let minX = sx;
   let maxX = sx;
   let minY = sy;
   let maxY = sy;
-  while (stack.length > 0) {
-    const start = stack.pop() as number;
-    if (filled[start] || !matches(start)) continue;
-    const y = Math.floor(start / width);
-    let left = start % width;
-    let right = left;
-    while (
-      left > 0 &&
-      !filled[y * width + left - 1] &&
-      matches(y * width + left - 1)
-    )
-      left--;
-    while (
-      right < width - 1 &&
-      !filled[y * width + right + 1] &&
-      matches(y * width + right + 1)
-    ) {
-      right++;
-    }
-    for (let x = left; x <= right; x++) {
-      filled[y * width + x] = 1;
-      if (y > 0) stack.push((y - 1) * width + x);
-      if (y < height - 1) stack.push((y + 1) * width + x);
-    }
-    minX = Math.min(minX, left);
-    maxX = Math.max(maxX, right);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
+  const visit = (pixel: number, fromFree: boolean) => {
+    if (filled[pixel] || !open[pixel]) return;
+    if (!fromFree && !walls?.[pixel]) return;
+    filled[pixel] = 1;
+    stack[size++] = pixel;
+  };
+  while (size > 0) {
+    const pixel = stack[--size] as number;
+    const x = pixel % width;
+    const y = (pixel - x) / width;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    const free = !walls?.[pixel];
+    if (x > 0) visit(pixel - 1, free);
+    if (x < width - 1) visit(pixel + 1, free);
+    if (y > 0) visit(pixel - width, free);
+    if (y < height - 1) visit(pixel + width, free);
   }
 
   // Grow the rectangle by one pixel for the edge tinting below.
@@ -123,6 +140,65 @@ export function floodFill(
     }
   }
   return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+}
+
+/**
+ * Marks the lines (everything not `open`) grown by `radius` and shrunk back again. Gaps and
+ * crevices narrower than twice the radius stay marked; wide spaces come out unmarked.
+ */
+function closeGaps(
+  open: Uint8Array,
+  width: number,
+  height: number,
+  radius: number,
+): Uint8Array {
+  const lines = new Uint8Array(open.length);
+  for (let pixel = 0; pixel < open.length; pixel++) {
+    lines[pixel] = open[pixel] ? 0 : 1;
+  }
+  const grown = spread(lines, width, height, radius, 1);
+  // Shrinking is growing the unmarked part. Beyond the paper counts as marked, so the shrink
+  // does not eat into lines that touch the paper's edge.
+  return spread(grown, width, height, radius, 0);
+}
+
+/** Every pixel within `radius` (in a square) of a pixel equal to `value` takes that value. */
+function spread(
+  source: Uint8Array,
+  width: number,
+  height: number,
+  radius: number,
+  value: 0 | 1,
+): Uint8Array {
+  const pass = (
+    input: Uint8Array,
+    lines: number,
+    length: number,
+    lineStep: number,
+    step: number,
+  ) => {
+    const output = new Uint8Array(input.length);
+    for (let line = 0; line < lines; line++) {
+      const base = line * lineStep;
+      // Sliding window: how many pixels in [k - radius, k + radius] hold `value`.
+      let inside = 0;
+      for (let k = 0; k < Math.min(radius, length); k++) {
+        if (input[base + k * step] === value) inside++;
+      }
+      for (let k = 0; k < length; k++) {
+        const entering = k + radius;
+        if (entering < length && input[base + entering * step] === value) {
+          inside++;
+        }
+        const leaving = k - radius - 1;
+        if (leaving >= 0 && input[base + leaving * step] === value) inside--;
+        output[base + k * step] = inside > 0 ? value : ((1 - value) as 0 | 1);
+      }
+    }
+    return output;
+  };
+  const rows = pass(source, height, width, width, 1);
+  return pass(rows, width, height, 1, width);
 }
 
 /** True when no pixel is drawn. */

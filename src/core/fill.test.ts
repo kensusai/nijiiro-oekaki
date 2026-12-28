@@ -39,6 +39,48 @@ test("a gap lets the colour out, up to the paper edge", () => {
   expect(redAt(data, W - 1, H - 1)).toBe(255);
 });
 
+/** A blank 80x80 paper with a 3-pixel-thick square outline, optionally with a gap in its right side. */
+function bigBox(gap: number): { data: Uint8ClampedArray; size: number } {
+  const size = 80;
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let y = 15; y <= 64; y++) {
+    for (let x = 15; x <= 64; x++) {
+      const onEdge = x < 18 || x > 61 || y < 18 || y > 61;
+      const inGap = x > 61 && y >= 40 && y < 40 + gap;
+      if (onEdge && !inGap) data[(y * size + x) * 4 + 3] = 255;
+    }
+  }
+  return { data, size };
+}
+
+test("a small gap in the outline is bridged: the colour stays inside and closes the gap", () => {
+  const { data, size } = bigBox(4);
+  floodFill(data, size, size, 40, 40, RED, 48, 4);
+  const red = (x: number, y: number) => data[(y * size + x) * 4];
+  expect(red(40, 40)).toBe(255);
+  expect(red(20, 20)).toBe(255);
+  // Outside the box, including just beyond the gap, nothing is coloured.
+  expect(data[(41 * size + 70) * 4 + 3]).toBe(0);
+  expect(data[(5 * size + 5) * 4 + 3]).toBe(0);
+  // The gap itself is filled.
+  expect(red(62, 41)).toBe(255);
+});
+
+test("a wide gap still lets the colour out", () => {
+  const { data, size } = bigBox(14);
+  floodFill(data, size, size, 40, 40, RED, 48, 4);
+  expect(data[(5 * size + 5) * 4]).toBe(255);
+});
+
+test("a space narrower than a gap can still be filled", () => {
+  const { data, size } = bigBox(0);
+  // Split the box with a vertical line, leaving a 5-pixel-wide strip on the left.
+  for (let y = 18; y <= 61; y++) data[(y * size + 23) * 4 + 3] = 255;
+  floodFill(data, size, size, 20, 40, RED, 48, 4);
+  expect(data[(30 * size + 19) * 4]).toBe(255);
+  expect(data[(30 * size + 40) * 4]).toBe(0);
+});
+
 test("a soft line edge next to the fill is tinted, not left pale", () => {
   const data = boxed();
   data[(10 * W + 6) * 4 + 3] = 128;
