@@ -14,6 +14,8 @@ export type SolidMesh = {
   indices: Uint32Array;
   /** The first this-many indices form the side facing the viewer; the rest form the back. */
   frontIndexCount: number;
+  /** One value per vertex: 0 on the outline rising to 1 a short way inside. For edge shading. */
+  edgeFade: Float32Array;
 };
 
 export const SOLID_EXTENT = 2;
@@ -30,6 +32,8 @@ const BALLOON_MAX_RADIUS = 260;
 const COOKIE_HALF_THICKNESS = 30;
 /** Width of the rounded edge of a cookie, in reference pixels. */
 const COOKIE_EDGE_ROUNDING = 34;
+/** Distance from the outline over which `edgeFade` rises from 0 to 1, in reference pixels. */
+const EDGE_FADE_WIDTH = 46;
 /** Extra height in the middle of a cookie, as a fraction of its thickness. */
 const COOKIE_DOME = 0.35;
 
@@ -122,6 +126,7 @@ function lift(
     positions: new Float32Array(total * 3),
     uvs: new Float32Array(total * 2),
   };
+  const edgeFade = new Float32Array(total);
   const frame = frameOf(flat);
   const unit = size / REFERENCE_PAPER_SIZE;
   for (let v = 0; v < count; v++) {
@@ -138,6 +143,13 @@ function lift(
     const back = backHeight(distance, radius) * unit;
     writeVertex(out, v, x, y, front, frame, size);
     writeVertex(out, backOf[v] as number, x, y, -back, frame, size);
+    // Thin shapes fade over a shorter distance, so a single stroke is not all "edge".
+    const fade = Math.min(
+      1,
+      distance / Math.min(EDGE_FADE_WIDTH, radius * 0.6),
+    );
+    edgeFade[v] = fade;
+    edgeFade[backOf[v] as number] = fade;
   }
 
   // Front triangles first, then back, so a renderer can give the two sides different looks.
@@ -155,5 +167,5 @@ function lift(
     indices[half + t + 1] = backOf[b] as number;
     indices[half + t + 2] = backOf[c] as number;
   }
-  return { ...out, indices, frontIndexCount: half };
+  return { ...out, indices, frontIndexCount: half, edgeFade };
 }

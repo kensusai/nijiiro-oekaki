@@ -158,6 +158,23 @@ test("the front triangles come first and face the viewer", () => {
   }
 });
 
+test("edge fade is 0 on the outline and 1 in the middle", () => {
+  const mesh = buildSolid(paper(disc(128, 128, 80)), SIZE, "cookie");
+  if (!mesh) throw new Error("expected a mesh");
+  expect(mesh.edgeFade.length).toBe(mesh.positions.length / 3);
+  let middle = 0;
+  for (let v = 0; v < mesh.edgeFade.length; v++) {
+    const z = mesh.positions[v * 3 + 2] as number;
+    if (z === 0) expect(mesh.edgeFade[v]).toBe(0);
+    const fromCenter = Math.hypot(
+      mesh.positions[v * 3] as number,
+      mesh.positions[v * 3 + 1] as number,
+    );
+    if (fromCenter < 0.1) middle = Math.max(middle, mesh.edgeFade[v] as number);
+  }
+  expect(middle).toBe(1);
+});
+
 test("an outline that is not coloured in is filled", () => {
   const ring = (x: number, y: number) => {
     const d = Math.hypot(x - 128, y - 128);

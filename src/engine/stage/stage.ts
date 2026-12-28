@@ -70,8 +70,12 @@ const SPARKLE_COLORS = [
   "#d9ccff",
   "#c8f7df",
 ];
-const BISCUIT_FRONT = "#eec584";
-const BISCUIT_BACK = "#d8a55f";
+/** Biscuit dough colours: the base, lighter and darker patches, the baked edge, the underside. */
+const BISCUIT_BASE = "#d49a52";
+const BISCUIT_LIGHT = "#e9bd7a";
+const BISCUIT_DARK = "#a9682c";
+const BISCUIT_EDGE = "#a8672e";
+const BISCUIT_BACK = "#b9793a";
 
 /**
  * The 3D space a solid floats in: floor, shadow, light. One finger rotates, two fingers zoom.
@@ -229,6 +233,19 @@ export function createStage(
       1,
     );
     geometry.computeVertexNormals();
+    if (finish === "baked") {
+      // Bake the edges darker: tint each vertex from the edge colour to no tint.
+      const edge = new Color(BISCUIT_EDGE);
+      const tint = new Float32Array(mesh.edgeFade.length * 3);
+      for (let v = 0; v < mesh.edgeFade.length; v++) {
+        const fade = mesh.edgeFade[v] as number;
+        const ease = fade * fade * (3 - 2 * fade);
+        tint[v * 3] = edge.r + (1 - edge.r) * ease;
+        tint[v * 3 + 1] = edge.g + (1 - edge.g) * ease;
+        tint[v * 3 + 2] = edge.b + (1 - edge.b) * ease;
+      }
+      geometry.setAttribute("color", new BufferAttribute(tint, 3));
+    }
 
     // Undrawn paper is transparent; lay the drawing on the finish's base colour.
     const skin = document.createElement("canvas");
@@ -236,8 +253,12 @@ export function createStage(
     skin.height = paper.height;
     const context = skin.getContext("2d");
     if (context) {
-      context.fillStyle = finish === "baked" ? BISCUIT_FRONT : "#ffffff";
-      context.fillRect(0, 0, skin.width, skin.height);
+      if (finish === "baked") {
+        paintDough(context, skin.width);
+      } else {
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, skin.width, skin.height);
+      }
       context.drawImage(paper, 0, 0);
     }
     const texture = new CanvasTexture(skin);
@@ -251,6 +272,7 @@ export function createStage(
             roughness: 0.9,
             bumpMap: crumbTexture,
             bumpScale: 1.6,
+            vertexColors: true,
           })
         : new MeshPhysicalMaterial({
             map: texture,
@@ -266,6 +288,7 @@ export function createStage(
             roughness: 0.95,
             bumpMap: crumbTexture,
             bumpScale: 1.6,
+            vertexColors: true,
           })
         : front.clone();
 
@@ -407,6 +430,39 @@ function drawSparkle(): HTMLCanvasElement {
   context.closePath();
   context.fill();
   return canvas;
+}
+
+/**
+ * Paints biscuit dough: a brown base with soft lighter and darker patches and small dark
+ * specks, so undrawn areas read as baked dough in several shades of brown.
+ */
+function paintDough(context: CanvasRenderingContext2D, size: number): void {
+  context.fillStyle = BISCUIT_BASE;
+  context.fillRect(0, 0, size, size);
+  for (let k = 0; k < 90; k++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const radius = size * (0.04 + Math.random() * 0.1);
+    const patch = context.createRadialGradient(x, y, 0, x, y, radius);
+    const shade = k % 2 === 0 ? BISCUIT_LIGHT : BISCUIT_DARK;
+    patch.addColorStop(0, `${shade}99`);
+    patch.addColorStop(1, `${shade}00`);
+    context.fillStyle = patch;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  context.fillStyle = `${BISCUIT_EDGE}b3`;
+  for (let k = 0; k < 260; k++) {
+    const dot = size * (0.002 + Math.random() * 0.004);
+    context.beginPath();
+    context.arc(
+      Math.random() * size,
+      Math.random() * size,
+      dot,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+  }
 }
 
 /** Fine grey speckles used as a bump map, so a biscuit surface looks crumbly rather than smooth. */
