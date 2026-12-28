@@ -3,15 +3,20 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  CircleGeometry,
   Color,
   DirectionalLight,
-  GridHelper,
+  DoubleSide,
   Group,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
+  Points,
+  PointsMaterial,
+  RepeatWrapping,
+  RingGeometry,
   Scene,
   ShadowMaterial,
   SRGBColorSpace,
@@ -24,12 +29,19 @@ export type StageOptions = {
   onFps?: (fps: number) => void;
 };
 
+/** "glossy" looks like a shiny balloon; "baked" looks like a biscuit with the drawing as icing. */
+export type SolidFinish = "glossy" | "baked";
+
 export type Stage = {
   /**
    * Shows a solid, replacing the current one.
-   * @param paper The drawing; it is wrapped around the solid. Transparent areas show as white.
+   * @param paper The drawing; it is laid over the solid. Undrawn areas take the finish's base colour.
    */
-  setSolid: (mesh: SolidMesh, paper: HTMLCanvasElement) => void;
+  setSolid: (
+    mesh: SolidMesh,
+    paper: HTMLCanvasElement,
+    finish: SolidFinish,
+  ) => void;
   /** Stops rendering and releases GPU resources. */
   dispose: () => void;
 };
@@ -45,6 +57,21 @@ const FLOAT_HEIGHT = 0.6;
 const FLOOR_Y = -0.9;
 /** Seconds the solid takes to pop in after it is set. */
 const POP_SECONDS = 0.45;
+const PEDESTAL_RADIUS = 2.1;
+const SPARKLE_COUNT = 70;
+const SPARKLE_RADIUS = 4.5;
+const SPARKLE_TOP = 4.5;
+const SPARKLE_RISE = 0.18;
+const SPARKLE_COLORS = [
+  "#ffffff",
+  "#ffd1e8",
+  "#cfe9ff",
+  "#fff3b0",
+  "#d9ccff",
+  "#c8f7df",
+];
+const BISCUIT_FRONT = "#eec584";
+const BISCUIT_BACK = "#d8a55f";
 
 /**
  * The 3D space a solid floats in: floor, shadow, light. One finger rotates, two fingers zoom.
@@ -80,35 +107,96 @@ export function createStage(
   sun.shadow.radius = 6;
   scene.add(sun);
 
-  const floorGeometry = new PlaneGeometry(40, 40);
-  const floorMaterial = new ShadowMaterial({
-    color: new Color("#3c288c"),
-    opacity: 0.28,
+  // A round glass pedestal with a rainbow rim; the solid's shadow falls on it.
+  const pedestalGeometry = new CircleGeometry(PEDESTAL_RADIUS, 64);
+  const pedestalMaterial = new MeshBasicMaterial({
+    color: new Color("#ffffff"),
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
   });
-  const floor = new Mesh(floorGeometry, floorMaterial);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = FLOOR_Y;
-  floor.receiveShadow = true;
-  scene.add(floor);
+  const pedestal = new Mesh(pedestalGeometry, pedestalMaterial);
+  pedestal.rotation.x = -Math.PI / 2;
+  pedestal.position.y = FLOOR_Y;
+  scene.add(pedestal);
 
-  const grid = new GridHelper(
-    40,
-    40,
-    new Color("#7c6cff"),
-    new Color("#7c6cff"),
+  const shadowMaterial = new ShadowMaterial({
+    color: new Color("#5a3fc0"),
+    opacity: 0.26,
+  });
+  const shadowCatcher = new Mesh(pedestalGeometry, shadowMaterial);
+  shadowCatcher.rotation.x = -Math.PI / 2;
+  shadowCatcher.position.y = FLOOR_Y + 0.005;
+  shadowCatcher.receiveShadow = true;
+  scene.add(shadowCatcher);
+
+  const rimGeometry = new RingGeometry(
+    PEDESTAL_RADIUS - 0.06,
+    PEDESTAL_RADIUS + 0.12,
+    96,
+    1,
   );
-  grid.position.y = FLOOR_Y;
-  for (const material of [grid.material].flat()) {
-    material.transparent = true;
-    material.opacity = 0.3;
+  const rimPositions = rimGeometry.getAttribute("position");
+  const rimColors = new Float32Array(rimPositions.count * 3);
+  const hue = new Color();
+  for (let v = 0; v < rimPositions.count; v++) {
+    const angle = Math.atan2(rimPositions.getY(v), rimPositions.getX(v));
+    hue.setHSL((angle / (Math.PI * 2) + 1) % 1, 0.95, 0.72);
+    rimColors[v * 3] = hue.r;
+    rimColors[v * 3 + 1] = hue.g;
+    rimColors[v * 3 + 2] = hue.b;
   }
-  scene.add(grid);
+  rimGeometry.setAttribute("color", new BufferAttribute(rimColors, 3));
+  const rimMaterial = new MeshBasicMaterial({
+    vertexColors: true,
+    side: DoubleSide,
+  });
+  const rim = new Mesh(rimGeometry, rimMaterial);
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = FLOOR_Y + 0.01;
+  scene.add(rim);
+
+  // Soft sparkles drifting upward around the solid.
+  const sparkleTexture = new CanvasTexture(drawSparkle());
+  sparkleTexture.colorSpace = SRGBColorSpace;
+  const sparklePositions = new Float32Array(SPARKLE_COUNT * 3);
+  const sparkleColors = new Float32Array(SPARKLE_COUNT * 3);
+  for (let k = 0; k < SPARKLE_COUNT; k++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 1.6 + Math.random() * (SPARKLE_RADIUS - 1.6);
+    sparklePositions[k * 3] = Math.cos(angle) * radius;
+    sparklePositions[k * 3 + 1] =
+      FLOOR_Y + Math.random() * (SPARKLE_TOP - FLOOR_Y);
+    sparklePositions[k * 3 + 2] = Math.sin(angle) * radius - 1;
+    hue.set(SPARKLE_COLORS[k % SPARKLE_COLORS.length] as string);
+    sparkleColors[k * 3] = hue.r;
+    sparkleColors[k * 3 + 1] = hue.g;
+    sparkleColors[k * 3 + 2] = hue.b;
+  }
+  const sparkleGeometry = new BufferGeometry();
+  const sparklePositionAttribute = new BufferAttribute(sparklePositions, 3);
+  sparkleGeometry.setAttribute("position", sparklePositionAttribute);
+  sparkleGeometry.setAttribute("color", new BufferAttribute(sparkleColors, 3));
+  const sparkleMaterial = new PointsMaterial({
+    map: sparkleTexture,
+    size: 0.34,
+    transparent: true,
+    depthWrite: false,
+    vertexColors: true,
+  });
+  const sparkles = new Points(sparkleGeometry, sparkleMaterial);
+  scene.add(sparkles);
+
+  const crumbTexture = new CanvasTexture(drawCrumbs());
+  crumbTexture.wrapS = RepeatWrapping;
+  crumbTexture.wrapT = RepeatWrapping;
+  crumbTexture.repeat.set(5, 5);
 
   const pivot = new Group();
   pivot.position.y = FLOAT_HEIGHT;
   scene.add(pivot);
 
-  let solid: Mesh<BufferGeometry, MeshPhysicalMaterial> | null = null;
+  let solid: Mesh<BufferGeometry, MeshPhysicalMaterial[]> | null = null;
   let zoom = 1;
   let popStart = 0;
 
@@ -116,27 +204,39 @@ export function createStage(
     if (!solid) return;
     pivot.remove(solid);
     solid.geometry.dispose();
-    solid.material.map?.dispose();
-    solid.material.dispose();
+    for (const material of solid.material) {
+      material.map?.dispose();
+      material.dispose();
+    }
     solid = null;
   };
 
-  const setSolid = (mesh: SolidMesh, paper: HTMLCanvasElement) => {
+  const setSolid = (
+    mesh: SolidMesh,
+    paper: HTMLCanvasElement,
+    finish: SolidFinish,
+  ) => {
     disposeSolid();
 
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute("uv", new BufferAttribute(mesh.uvs, 2));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
+    geometry.addGroup(0, mesh.frontIndexCount, 0);
+    geometry.addGroup(
+      mesh.frontIndexCount,
+      mesh.indices.length - mesh.frontIndexCount,
+      1,
+    );
     geometry.computeVertexNormals();
 
-    // Undrawn paper is transparent; lay it on white so enclosed blank areas look like paper.
+    // Undrawn paper is transparent; lay the drawing on the finish's base colour.
     const skin = document.createElement("canvas");
     skin.width = paper.width;
     skin.height = paper.height;
     const context = skin.getContext("2d");
     if (context) {
-      context.fillStyle = "#ffffff";
+      context.fillStyle = finish === "baked" ? BISCUIT_FRONT : "#ffffff";
       context.fillRect(0, 0, skin.width, skin.height);
       context.drawImage(paper, 0, 0);
     }
@@ -144,13 +244,32 @@ export function createStage(
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-    const material = new MeshPhysicalMaterial({
-      map: texture,
-      roughness: 0.38,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.25,
-    });
-    solid = new Mesh(geometry, material);
+    const front =
+      finish === "baked"
+        ? new MeshPhysicalMaterial({
+            map: texture,
+            roughness: 0.9,
+            bumpMap: crumbTexture,
+            bumpScale: 1.6,
+          })
+        : new MeshPhysicalMaterial({
+            map: texture,
+            roughness: 0.38,
+            clearcoat: 0.6,
+            clearcoatRoughness: 0.25,
+          });
+    // A biscuit's underside is plain; a balloon shows the drawing on both sides.
+    const back =
+      finish === "baked"
+        ? new MeshPhysicalMaterial({
+            color: new Color(BISCUIT_BACK),
+            roughness: 0.95,
+            bumpMap: crumbTexture,
+            bumpScale: 1.6,
+          })
+        : front.clone();
+
+    solid = new Mesh(geometry, [front, back]);
     solid.castShadow = true;
     pivot.add(solid);
     pivot.rotation.set(0, 0, 0);
@@ -212,6 +331,14 @@ export function createStage(
     previous = now;
     if (pointers.size === 0) pivot.rotation.y += AUTO_SPIN * delta;
     pivot.position.y = FLOAT_HEIGHT + Math.sin(now / 700) * 0.08;
+    rim.rotation.z += 0.25 * delta;
+    for (let k = 0; k < SPARKLE_COUNT; k++) {
+      const y =
+        (sparklePositions[k * 3 + 1] as number) +
+        SPARKLE_RISE * delta * (1 + (k % 3));
+      sparklePositions[k * 3 + 1] = y > SPARKLE_TOP ? FLOOR_Y : y;
+    }
+    sparklePositionAttribute.needsUpdate = true;
 
     // Overshoot slightly, then settle, so the solid "pops" out of the paper.
     const t = Math.min(1, (now - popStart) / (POP_SECONDS * 1000));
@@ -238,10 +365,65 @@ export function createStage(
       canvas.removeEventListener("pointerup", onPointerEnd);
       canvas.removeEventListener("pointercancel", onPointerEnd);
       disposeSolid();
-      floorGeometry.dispose();
-      floorMaterial.dispose();
-      grid.dispose();
+      pedestalGeometry.dispose();
+      pedestalMaterial.dispose();
+      shadowMaterial.dispose();
+      rimGeometry.dispose();
+      rimMaterial.dispose();
+      sparkleGeometry.dispose();
+      sparkleMaterial.dispose();
+      sparkleTexture.dispose();
+      crumbTexture.dispose();
       renderer.dispose();
     },
   };
+}
+
+/** A soft four-point twinkle on a transparent square. */
+function drawSparkle(): HTMLCanvasElement {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) return canvas;
+  const half = size / 2;
+  const glow = context.createRadialGradient(half, half, 0, half, half, half);
+  glow.addColorStop(0, "rgba(255,255,255,1)");
+  glow.addColorStop(0.25, "rgba(255,255,255,0.55)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, size, size);
+  context.fillStyle = "#ffffff";
+  context.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const angle = (k * Math.PI) / 4;
+    const reach = k % 2 === 0 ? half * 0.95 : half * 0.16;
+    context.lineTo(
+      half + Math.cos(angle) * reach,
+      half + Math.sin(angle) * reach,
+    );
+  }
+  context.closePath();
+  context.fill();
+  return canvas;
+}
+
+/** Fine grey speckles used as a bump map, so a biscuit surface looks crumbly rather than smooth. */
+function drawCrumbs(): HTMLCanvasElement {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) return canvas;
+  context.fillStyle = "#808080";
+  context.fillRect(0, 0, size, size);
+  for (let k = 0; k < 900; k++) {
+    const shade = 90 + Math.floor(Math.random() * 110);
+    context.fillStyle = `rgb(${shade},${shade},${shade})`;
+    const dot = 1 + Math.random() * 2.5;
+    context.fillRect(Math.random() * size, Math.random() * size, dot, dot);
+  }
+  return canvas;
 }

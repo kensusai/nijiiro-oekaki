@@ -6,9 +6,12 @@
     radial-gradient(circle at 78% 92%, #b8a4ff 0, transparent 48%),
     radial-gradient(circle at 8% 88%, #9df3c9 0, transparent 44%), #f6ecff;
   --scene-bg:
-    radial-gradient(circle at 20% 12%, #ffb3d6 0, transparent 45%),
-    radial-gradient(circle at 88% 20%, #9fdcff 0, transparent 48%),
-    linear-gradient(180deg, #f3e9ff 0%, #e4ecff 52%, #cfd6ff 100%);
+    radial-gradient(circle at 14% 10%, #ff9ec7 0, transparent 40%),
+    radial-gradient(circle at 90% 14%, #8fd3ff 0, transparent 44%),
+    radial-gradient(circle at 50% 46%, #fff6c9 0, transparent 34%),
+    radial-gradient(circle at 6% 84%, #9df3c9 0, transparent 42%),
+    radial-gradient(circle at 94% 88%, #c3a8ff 0, transparent 46%),
+    linear-gradient(180deg, #fbe9ff 0%, #e6ecff 55%, #d9d2ff 100%);
   --ink: #2c2757;
   --accent: #7c6cff;
   --surface: rgba(255, 255, 255, 0.42);

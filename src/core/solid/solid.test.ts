@@ -128,14 +128,34 @@ test("a balloon is tallest in the middle, flat at the rim and the same front and
   ).toBeLessThan(0.2);
 });
 
-test("a cookie has the same thickness everywhere", () => {
+test("a cookie is thin, rounded at the edge and nearly flat on top", () => {
+  const cookie = buildSolid(paper(disc(128, 128, 80)), SIZE, "cookie");
+  const balloon = buildSolid(paper(disc(128, 128, 80)), SIZE, "balloon");
+  if (!cookie || !balloon) throw new Error("expected a mesh");
+  const top = extent(cookie, 2).max;
+  expect(top).toBeLessThan(extent(balloon, 2).max / 2);
+  // Away from the edge the top barely changes height.
+  let lowestInterior = Number.POSITIVE_INFINITY;
+  for (let v = 0; v < cookie.positions.length; v += 3) {
+    const z = cookie.positions[v + 2] as number;
+    const fromCenter = Math.hypot(
+      cookie.positions[v] as number,
+      cookie.positions[v + 1] as number,
+    );
+    if (z > 0 && fromCenter < 0.4) lowestInterior = Math.min(lowestInterior, z);
+  }
+  expect(lowestInterior).toBeGreaterThan(top * 0.75);
+});
+
+test("the front triangles come first and face the viewer", () => {
   const mesh = buildSolid(paper(disc(128, 128, 80)), SIZE, "cookie");
   if (!mesh) throw new Error("expected a mesh");
-  const depths = new Set<string>();
-  for (let v = 2; v < mesh.positions.length; v += 3) {
-    depths.add(Math.abs(mesh.positions[v] as number).toFixed(4));
+  expect(mesh.frontIndexCount).toBe(mesh.indices.length / 2);
+  for (let t = 0; t < mesh.indices.length; t++) {
+    const z = mesh.positions[(mesh.indices[t] as number) * 3 + 2] as number;
+    if (t < mesh.frontIndexCount) expect(z).toBeGreaterThanOrEqual(0);
+    else expect(z).toBeLessThanOrEqual(0);
   }
-  expect(depths.size).toBe(1);
 });
 
 test("an outline that is not coloured in is filled", () => {

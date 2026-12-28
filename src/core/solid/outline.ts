@@ -10,8 +10,6 @@ export type FlatMesh = {
   blobOf: Int32Array;
   /** Vertex index triples. On screen (y down) they run clockwise. */
   triangles: Uint32Array;
-  /** Vertex index pairs along the outline. Walking a pair, the shape is on the right on screen. */
-  rimSegments: Uint32Array;
   /** Distance from each vertex to the outline, in paper pixels. 0 on the rim. */
   rimDistance: Float32Array;
   /** Largest rimDistance within each blob. */
@@ -28,7 +26,6 @@ export function traceOutline(field: Field): FlatMesh | null {
   const onRim: number[] = [];
   const blobOf: number[] = [];
   const triangles: number[] = [];
-  const rimSegments: number[] = [];
 
   const nodeVertex = new Int32Array(nodes * nodes).fill(-1);
   // Cut points are shared between the two cells that touch an edge.
@@ -80,7 +77,6 @@ export function traceOutline(field: Field): FlatMesh | null {
   };
 
   const polygon: number[] = [];
-  const isCut: boolean[] = [];
   for (let y = 0; y < nodes - 1; y++) {
     for (let x = 0; x < nodes - 1; x++) {
       const corners = [
@@ -90,17 +86,14 @@ export function traceOutline(field: Field): FlatMesh | null {
         (y + 1) * nodes + x,
       ] as const;
       polygon.length = 0;
-      isCut.length = 0;
       for (let k = 0; k < 4; k++) {
         const here = corners[k] as number;
         const next = corners[(k + 1) % 4] as number;
         if (inside(here)) {
           polygon.push(vertexAtNode(here));
-          isCut.push(false);
         }
         if (inside(here) !== inside(next)) {
           polygon.push(vertexAtCut(here, next));
-          isCut.push(true);
         }
       }
       if (polygon.length < 3) continue;
@@ -111,12 +104,6 @@ export function traceOutline(field: Field): FlatMesh | null {
           polygon[k] as number,
           polygon[k + 1] as number,
         );
-      }
-      for (let k = 0; k < polygon.length; k++) {
-        const after = (k + 1) % polygon.length;
-        if (isCut[k] && isCut[after]) {
-          rimSegments.push(polygon[k] as number, polygon[after] as number);
-        }
       }
     }
   }
@@ -141,7 +128,6 @@ export function traceOutline(field: Field): FlatMesh | null {
     onRim: new Uint8Array(onRim),
     blobOf: new Int32Array(blobOf),
     triangles: new Uint32Array(triangles),
-    rimSegments: new Uint32Array(rimSegments),
     rimDistance,
     blobRadius,
   };

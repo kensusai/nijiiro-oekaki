@@ -47,7 +47,12 @@ export function SculptScreen({
       ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
     if (!pixels) return;
     const mesh = buildSolid(pixels.data, paper.width, shape);
-    if (mesh) stageRef.current?.setSolid(mesh, paper);
+    if (mesh)
+      stageRef.current?.setSolid(
+        mesh,
+        paper,
+        shape === "cookie" ? "baked" : "glossy",
+      );
   }, [paper, shape]);
 
   return (
