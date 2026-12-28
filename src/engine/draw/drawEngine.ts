@@ -52,7 +52,7 @@ const MAX_UNDO_STEPS = 30;
 /** Undo memory budget. A full-paper step (clear, big fill) costs about 8 MB. */
 const MAX_UNDO_BYTES = 96 * 1024 * 1024;
 const STAMP_SCALE = 5.5;
-const SPARKLE_COLORS = ["#ffffff", "#fff6b0"];
+const SPARKLE_GOLD = "#ffc928";
 
 /**
  * Finger drawing on a fixed-size square paper. Pointer positions and the stroke in progress
@@ -95,6 +95,7 @@ export function createDrawEngine(
   /** Length drawn with the rainbow pen so far; it carries on from stroke to stroke. */
   let rainbowTravel = 0;
   let sparkleTravel = 0;
+  let glitterTravel = 0;
   let dirty: Rect | null = null;
 
   const touch = (at: Point, reach: number) => {
@@ -171,7 +172,7 @@ export function createDrawEngine(
     context.beginPath();
     for (let k = 0; k < 8; k++) {
       const angle = (k * Math.PI) / 4;
-      const reach = k % 2 === 0 ? size : size * 0.28;
+      const reach = k % 2 === 0 ? size : size * 0.3;
       context.lineTo(
         at.x + Math.cos(angle) * reach,
         at.y + Math.sin(angle) * reach,
@@ -212,36 +213,62 @@ export function createDrawEngine(
     context.globalCompositeOperation = "source-over";
     if (tool === "rainbow") rainbowTravel += length;
     if (tool === "sparkle") {
-      // A pale core makes the line look glossy; twinkles are scattered along it.
-      context.strokeStyle = "rgba(255,255,255,0.45)";
-      context.lineWidth = width * 0.3;
-      context.beginPath();
-      context.moveTo(segment.from.x, segment.from.y);
-      context.quadraticCurveTo(
-        segment.control.x,
-        segment.control.y,
-        segment.to.x,
-        segment.to.y,
-      );
-      context.stroke();
       sparkleTravel += length;
-      const spacing = Math.max(18, width * 0.9);
-      while (sparkleTravel >= spacing) {
-        sparkleTravel -= spacing;
+      glitterTravel += length;
+      // Fine glitter grains across the line.
+      const grainSpacing = Math.max(5, width * 0.22);
+      while (glitterTravel >= grainSpacing) {
+        glitterTravel -= grainSpacing;
+        const angle = Math.random() * Math.PI * 2;
+        const offset = Math.random() * width * 0.42;
+        context.fillStyle =
+          Math.random() < 0.6
+            ? "rgba(255,255,255,0.9)"
+            : "rgba(255,240,150,0.95)";
+        context.beginPath();
+        context.arc(
+          segment.to.x + Math.cos(angle) * offset,
+          segment.to.y + Math.sin(angle) * offset,
+          Math.max(1.5, width * (0.05 + Math.random() * 0.06)),
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+      }
+      // Big gold stars on and beside the line. Gold shows on white paper, where white would not.
+      const starSpacing = Math.max(24, width * 0.95);
+      while (sparkleTravel >= starSpacing) {
+        sparkleTravel -= starSpacing;
+        const angle = Math.random() * Math.PI * 2;
+        const offset = Math.random() * width * 0.9;
         const at = {
-          x: segment.to.x + (Math.random() - 0.5) * width * 1.1,
-          y: segment.to.y + (Math.random() - 0.5) * width * 1.1,
+          x: segment.to.x + Math.cos(angle) * offset,
+          y: segment.to.y + Math.sin(angle) * offset,
         };
-        const size = width * (0.28 + Math.random() * 0.34);
-        const fill = SPARKLE_COLORS[
-          Math.floor(Math.random() * SPARKLE_COLORS.length)
-        ] as string;
-        drawTwinkle(at, size, fill);
+        const size = Math.max(14, width * (0.8 + Math.random() * 0.6));
+        const glow = context.createRadialGradient(
+          at.x,
+          at.y,
+          0,
+          at.x,
+          at.y,
+          size * 1.3,
+        );
+        glow.addColorStop(0, "rgba(255,214,64,0.6)");
+        glow.addColorStop(1, "rgba(255,214,64,0)");
+        context.fillStyle = glow;
+        context.beginPath();
+        context.arc(at.x, at.y, size * 1.3, 0, Math.PI * 2);
+        context.fill();
+        drawTwinkle(at, size, SPARKLE_GOLD);
+        drawTwinkle(at, size * 0.5, "#ffffff");
       }
     }
-    touch(segment.from, width * 1.3 + 2);
-    touch(segment.control, width * 1.3 + 2);
-    touch(segment.to, width * 1.3 + 2);
+    // Stars reach well past the line, so the changed area is wider than the stroke.
+    const reach = Math.max(width * 3.2, 40);
+    touch(segment.from, reach);
+    touch(segment.control, reach);
+    touch(segment.to, reach);
     stroke.previous = stroke.current;
     stroke.current = next;
   };
