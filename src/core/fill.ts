@@ -6,7 +6,9 @@ const DEFAULT_TOLERANCE = 48;
  * Gaps in an outline up to about twice this many pixels wide are treated as closed, so a shape
  * a child did not quite finish can still be filled without the colour escaping.
  */
-const DEFAULT_GAP_RADIUS = 20;
+const DEFAULT_GAP_RADIUS = 36;
+/** How far the colour follows a bridge or a narrow corner, as a multiple of the gap radius. */
+const BRIDGE_REACH = 3;
 
 /**
  * Bucket fill: colours the tapped area and everything connected to it that looks the same.
@@ -69,41 +71,73 @@ export function floodFill(
   const seedPixel = sy * width + sx;
   if (!open[seedPixel]) return null;
 
-  // Lines with their small gaps bridged. A tap inside a space narrower than a gap lands on a
-  // bridge; then gaps are not bridged at all, so that such a space can still be filled.
-  let walls = gapRadius > 0 ? closeGaps(open, width, height, gapRadius) : null;
-  if (walls?.[seedPixel]) walls = null;
+  // Lines with their gaps bridged. A tap inside a space narrower than the gaps being bridged
+  // lands on a bridge; then smaller and smaller gaps are tried, so that a small shape is still
+  // protected against the gaps that are small for it, and any space can be filled in the end.
+  let walls: Uint8Array | null = null;
+  let bridgeReach = 0;
+  for (let radius = gapRadius; radius >= 2; radius = Math.floor(radius / 2)) {
+    const bridged = closeGaps(open, width, height, radius);
+    if (!bridged[seedPixel]) {
+      walls = bridged;
+      bridgeReach = radius * BRIDGE_REACH;
+      break;
+    }
+  }
 
-  // Spread from the tap. Bridged pixels take the colour too (that is what closes the gap), but
-  // the colour never steps from a bridge back into free space, so it cannot get out through one.
   const filled = new Uint8Array(count);
-  const stack = new Int32Array(count);
-  let size = 0;
-  stack[size++] = seedPixel;
-  filled[seedPixel] = 1;
+  const queue = new Int32Array(count);
+  let tail = 0;
   let minX = sx;
   let maxX = sx;
   let minY = sy;
   let maxY = sy;
-  const visit = (pixel: number, fromFree: boolean) => {
-    if (filled[pixel] || !open[pixel]) return;
-    if (!fromFree && !walls?.[pixel]) return;
+  const take = (pixel: number) => {
     filled[pixel] = 1;
-    stack[size++] = pixel;
-  };
-  while (size > 0) {
-    const pixel = stack[--size] as number;
+    queue[tail++] = pixel;
     const x = pixel % width;
     const y = (pixel - x) / width;
     if (x < minX) minX = x;
     if (x > maxX) maxX = x;
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
-    const free = !walls?.[pixel];
-    if (x > 0) visit(pixel - 1, free);
-    if (x < width - 1) visit(pixel + 1, free);
-    if (y > 0) visit(pixel - width, free);
-    if (y < height - 1) visit(pixel + width, free);
+  };
+  /** Calls `visit` for the open, unfilled neighbours of a pixel. */
+  const around = (pixel: number, visit: (neighbour: number) => void) => {
+    const x = pixel % width;
+    if (x > 0) visit(pixel - 1);
+    if (x < width - 1) visit(pixel + 1);
+    if (pixel >= width) visit(pixel - width);
+    if (pixel < count - width) visit(pixel + width);
+  };
+
+  // First the free space connected to the tap: everything open that is not a bridge.
+  take(seedPixel);
+  for (let head = 0; head < tail; head++) {
+    around(queue[head] as number, (neighbour) => {
+      if (!filled[neighbour] && open[neighbour] && !walls?.[neighbour]) {
+        take(neighbour);
+      }
+    });
+  }
+
+  // Then a limited way into the bridges next to it. That colours the bridged gaps and the
+  // narrow corners of the shape, but the colour cannot run on through a gap: free space on
+  // the far side is never entered from a bridge, and a narrow channel is only followed so far.
+  if (walls) {
+    const bridges = walls;
+    let levelEnd = tail;
+    let head = 0;
+    for (let depth = 0; depth < bridgeReach && head < tail; depth++) {
+      for (; head < levelEnd; head++) {
+        around(queue[head] as number, (neighbour) => {
+          if (!filled[neighbour] && open[neighbour] && bridges[neighbour]) {
+            take(neighbour);
+          }
+        });
+      }
+      levelEnd = tail;
+    }
   }
 
   // Grow the rectangle by one pixel for the edge tinting below.

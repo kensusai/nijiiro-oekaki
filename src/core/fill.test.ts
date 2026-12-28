@@ -32,9 +32,9 @@ test("filling inside a closed shape stays inside", () => {
   expect(redAt(data, 5, 5)).toBe(0);
 });
 
-test("a gap lets the colour out, up to the paper edge", () => {
+test("without bridging, a gap lets the colour out, up to the paper edge", () => {
   const data = boxed({ x: 14, y: 10 });
-  floodFill(data, W, H, 10, 10, RED);
+  floodFill(data, W, H, 10, 10, RED, 48, 0);
   expect(redAt(data, 0, 0)).toBe(255);
   expect(redAt(data, W - 1, H - 1)).toBe(255);
 });
@@ -64,6 +64,14 @@ test("a small gap in the outline is bridged: the colour stays inside and closes 
   expect(data[(5 * size + 5) * 4 + 3]).toBe(0);
   // The gap itself is filled.
   expect(red(62, 41)).toBe(255);
+});
+
+test("in a small shape, a smaller gap is still bridged", () => {
+  // The inside is 44 pixels wide: too narrow for a radius of 30, wide enough for 15 and 7.
+  const { data, size } = bigBox(4);
+  floodFill(data, size, size, 40, 40, RED, 48, 30);
+  expect(data[(40 * size + 40) * 4]).toBe(255);
+  expect(data[(5 * size + 5) * 4 + 3]).toBe(0);
 });
 
 test("a wide gap still lets the colour out", () => {
