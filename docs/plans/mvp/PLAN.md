@@ -21,7 +21,7 @@
   - 手順: `docs/architecture.md` の禁止事項(`core` からの import、`three` は `engine/stage` だけ、`@capacitor/*` は `platform` だけ、機能どうしの import)を lint かテストで落とす。
   - 検証: わざと違反する import を書くと落ち、消すと通る。
   - 完了条件: 違反が共通の検証で検出される。
-- [ ] M0-3: Capacitor で Android アプリにして Pixel で起動する
+- [x] M0-3: Capacitor で Android アプリにして Pixel で起動する
   - 対象ファイル: `capacitor.config.ts`、`android/`、`docs/deployment.md`(手順のメモ)
   - 手順: Capacitor 9 を入れ Android を追加。Gradle のコマンドでデバッグ版をビルドし、adb で Pixel に入れる。手順を `docs/deployment.md` に書く。
   - 検証: Pixel でアプリが起動し、空の画面が出る。
@@ -184,3 +184,4 @@
 - 2026-12-28 M0-2: `tests/architecture.test.ts` で依存方向・`three`/`@capacitor/*` の置き場所・React を使わない層を検査。検証: 違反する import を4種類書くとテストが失敗し、消すと成功。
 - 2026-12-28 (中断: M0-3 — Capacitor 9 と Android を追加し、デバッグ版のビルドに成功。Android エミュレータ(Android 16)で起動を確認。手順を `docs/deployment.md` に記載。Pixel が Mac に接続されておらず、実機での起動確認ができないためチェックは付けない。再開条件: Pixel の USB デバッグを有効にして接続)
 - 2026-12-28 (中断: M0-4 — 未着手。Xcode 27.3 の使用許諾に同意していないため `xcodebuild` と `simctl` が動かない。再開条件: オーナーが `sudo DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -license` を実行)
+- 2026-12-28 M0-3: 再開して完了。Pixel 11 Pro XL(Android 17、1080×2404、密度 390)にデバッグ版を入れ、起動して画面が出ることを確認。気づき: 画面がステータスバーの下まで広がるので、画面の部品は安全領域(safe-area)の内側に置く必要がある(M1-1・M1-2 で対応)。
