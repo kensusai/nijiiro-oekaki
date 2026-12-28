@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>にじいろおえかき モック B案 ガラス</title>
+<style>
+:root{--page:#eef0f7;--page-ink:#232046;--bezel:#15132b;--bg:radial-gradient(circle at 12% 8%,#ff9ec7 0,transparent 42%),radial-gradient(circle at 92% 18%,#8fd3ff 0,transparent 46%),radial-gradient(circle at 78% 92%,#b8a4ff 0,transparent 48%),radial-gradient(circle at 8% 88%,#9df3c9 0,transparent 44%),#f6ecff;
+--ink:#2c2757;--accent:#7c6cff;--surface:rgba(255,255,255,.42);--panel:rgba(255,255,255,.38);--paper:rgba(255,255,255,.94);--stage:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.2));--floor:rgba(255,255,255,.5);
+--border:1.5px solid rgba(255,255,255,.75);--paper-border:1.5px solid #fff;--stage-border:1.5px solid rgba(255,255,255,.8);--blur:blur(18px) saturate(160%);
+--r-btn:18px;--r-card:32px;--r-panel:26px;--r-tool:18px;
+--shadow-btn:0 8px 24px rgba(80,60,160,.16);--shadow-panel:0 10px 30px rgba(80,60,160,.18);--shadow-paper:0 18px 44px rgba(80,60,160,.22);
+--active-bg:rgba(255,255,255,.92);--active-ink:#6a4dff;--active-shadow:0 6px 16px rgba(110,80,255,.28);
+--swatch-shadow:0 2px 6px rgba(40,30,90,.25),inset 0 0 0 2px rgba(255,255,255,.7);--ring:#fff;
+--cta:linear-gradient(100deg,#ff6fa3,#ffb347 30%,#ffe14d 50%,#5fe0a0 72%,#5bb8ff);--cta-ink:#fff;--cta-border:2px solid rgba(255,255,255,.85);--cta-shadow:0 14px 34px rgba(120,90,255,.38),inset 0 2px 10px rgba(255,255,255,.55);
+--hint-bg:rgba(255,255,255,.8);--hint-ink:#2c2757}
+.cta{text-shadow:0 1px 6px rgba(60,30,120,.35)}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;background:var(--page);color:var(--page-ink);padding:40px 24px 64px}
+.page-head{max-width:860px;margin:0 auto 28px}
+.page-head h1{font-size:22px;font-weight:700;letter-spacing:.02em}
+.page-head p{font-size:14px;line-height:1.7;opacity:.75;margin-top:6px}
+.frames{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.frame-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.frame-caption{font-size:13px;opacity:.7}
+.phone{width:390px;height:844px;border-radius:48px;padding:14px 16px 22px;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px rgba(20,10,50,.28),0 0 0 10px var(--bezel)}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding-top:30px;position:relative;z-index:1}
+.top-group{display:flex;gap:10px}
+.icon-btn{width:52px;height:52px;border-radius:var(--r-btn);display:grid;place-items:center;color:var(--ink);background:var(--surface);border:var(--border);box-shadow:var(--shadow-btn);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.icon-btn.is-quiet{opacity:.45}
+.canvas-card{flex:1;border-radius:var(--r-card);background:var(--paper);border:var(--paper-border);box-shadow:var(--shadow-paper);position:relative;overflow:hidden;display:grid;place-items:center;z-index:1}
+.canvas-card .art{padding:18px}
+.tool-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:10px;border-radius:var(--r-panel);background:var(--panel);border:var(--border);box-shadow:var(--shadow-panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);position:relative;z-index:1}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 7px;border-radius:var(--r-tool);color:var(--ink);font-size:10.5px;font-weight:700;letter-spacing:.02em}
+.tool.is-active{background:var(--active-bg);color:var(--active-ink);box-shadow:var(--active-shadow)}
+.palette-row{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.palette{flex:1;display:flex;justify-content:space-between;padding:10px 12px;border-radius:999px;background:var(--panel);border:var(--border);box-shadow:var(--shadow-panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.swatch{width:28px;height:28px;border-radius:50%;box-shadow:var(--swatch-shadow)}
+.swatch.is-active{outline:3px solid var(--ring);outline-offset:3px}
+.size-pick{display:flex;align-items:center;gap:7px;padding:0 12px;height:48px;border-radius:999px;background:var(--panel);border:var(--border);box-shadow:var(--shadow-panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.size-dot{border-radius:50%;background:var(--ink);opacity:.35}
+.size-dot.is-active{opacity:1;background:var(--accent)}
+.cta{height:68px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:.06em;color:var(--cta-ink);background:var(--cta);box-shadow:var(--cta-shadow);border:var(--cta-border);position:relative;z-index:1}
+.stage{flex:1;border-radius:var(--r-card);background:var(--stage);border:var(--stage-border);box-shadow:var(--shadow-paper);position:relative;overflow:hidden;display:grid;place-items:center;z-index:1}
+.stage .model{padding:8px}
+.stage-floor{position:absolute;left:-10%;right:-10%;bottom:-34%;height:62%;border-radius:50%;background:var(--floor)}
+.stage .model{position:relative}
+.shape-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
+.shape{height:62px;border-radius:var(--r-panel);display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:800;color:var(--ink);background:var(--panel);border:var(--border);box-shadow:var(--shadow-panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.shape.is-active{background:var(--active-bg);color:var(--active-ink);box-shadow:var(--active-shadow)}
+.shape-blob{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#ffd08a 30%,#ff9a3c 75%)}
+.shape-slab{width:30px;height:26px;border-radius:7px;background:#ff9a3c;box-shadow:4px 4px 0 #c9591a}
+.action-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative;z-index:1}
+.action{height:74px;border-radius:var(--r-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:800;color:var(--ink);background:var(--panel);border:var(--border);box-shadow:var(--shadow-panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:999px;font-size:13px;font-weight:800;background:var(--hint-bg);color:var(--hint-ink);white-space:nowrap}
+.deco{position:absolute;inset:0;pointer-events:none}
+</style></head>
+<body>
+<header class="page-head"><h1>にじいろおえかき — B案 ガラス</h1><p>すりガラスのような半透明の道具バーと、虹色にゆらぐ背景の案。大人が見ても今風に感じる。紙は白。<br>左: おえかき画面 / 右: りったい画面(スマホ縦向き 390×844)。絵と立体は見た目の雰囲気を伝えるための仮の絵です。</p></header>
+<main class="frames">
+ <section class="frame-wrap"><div class="phone screen-draw">
+  <div class="top-bar"><div class="top-group"><div class="icon-btn btn-gallery"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="13.5" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3.5" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="13.5" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div></div>
+   <div class="top-group"><div class="icon-btn btn-undo"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6L4 10l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 10H14a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div><div class="icon-btn btn-redo is-quiet"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 10H10a5 5 0 0 0 0 10h3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div><div class="icon-btn btn-clear"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div>
+  <div class="canvas-card"><svg class="art" viewBox="0 0 340 300" width="100%" height="100%">
+  <defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff5d7a"/><stop offset=".25" stop-color="#ffb02e"/><stop offset=".5" stop-color="#ffe14d"/><stop offset=".75" stop-color="#4fd98b"/><stop offset="1" stop-color="#3ec5ff"/></linearGradient>
+  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <path d="M30 262 C90 226 150 286 214 250 S300 236 316 258" fill="none" stroke="url(#rb)" stroke-width="12" stroke-linecap="round"/>
+  <g transform="translate(0,20)">
+    <path d="M52 112 C52 62 108 34 168 40 C214 45 246 72 262 100 L306 62 C312 96 312 132 306 164 L262 126 C244 160 208 186 162 188 C100 190 52 162 52 112 Z" fill="#ff9a3c" stroke="#3b2a4a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M120 60 C140 96 140 132 120 168" fill="none" stroke="#ffe14d" stroke-width="9" stroke-linecap="round"/>
+    <path d="M166 54 C186 94 186 134 166 174" fill="none" stroke="#ff5d7a" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="88" cy="96" r="13" fill="#fff" stroke="#3b2a4a" stroke-width="5"/><circle cx="85" cy="97" r="5" fill="#2a1d36"/>
+    <path d="M70 136 C82 146 96 146 106 138" fill="none" stroke="#3b2a4a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M286 24l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z" fill="#ffe14d"/>
+  <path d="M42 30l4 8 9 1.5-6.5 6 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6 9-1.5z" fill="#3ec5ff"/>
+  <circle cx="226" cy="22" r="7" fill="#b98cff"/>
+</svg></div>
+  <div class="tool-row"><div class="tool is-active"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L9.6 17.8 5 19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>ぺん</span></div><div class="tool"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0" fill="none" stroke="#ff5d7a" stroke-width="2.6" stroke-linecap="round"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0" fill="none" stroke="#ffc233" stroke-width="2.6" stroke-linecap="round"/><path d="M10 18a2 2 0 0 1 4 0" fill="none" stroke="#3ec5ff" stroke-width="2.6" stroke-linecap="round"/></svg><span>にじ</span></div><div class="tool"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1L12 2.5z" fill="currentColor"/><circle cx="19" cy="18.5" r="1.6" fill="currentColor"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/></svg><span>きらきら</span></div><div class="tool"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5l8.5-8.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18.5H7L4 15.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 10.5l5.5 5.5" stroke="currentColor" stroke-width="2.2"/></svg><span>けしごむ</span></div><div class="tool"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>すたんぷ</span></div><div class="tool"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.600 10a2 2 0 0 1-2 1.700H8.600a2 2 0 0 1-2-1.700L5 9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M7.5 9a4.5 4.5 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>ばけつ</span></div></div>
+  <div class="palette-row"><div class="palette"><span class="swatch" style="background:#ff5d7a;color:#ff5d7a"></span><span class="swatch is-active" style="background:#ff9a3c;color:#ff9a3c"></span><span class="swatch" style="background:#ffe14d;color:#ffe14d"></span><span class="swatch" style="background:#4fd98b;color:#4fd98b"></span><span class="swatch" style="background:#3ec5ff;color:#3ec5ff"></span><span class="swatch" style="background:#7c6cff;color:#7c6cff"></span><span class="swatch" style="background:#ff8fd8;color:#ff8fd8"></span><span class="swatch" style="background:#3b2a4a;color:#3b2a4a"></span></div>
+   <div class="size-pick"><span class="size-dot" style="width:8px;height:8px"></span><span class="size-dot is-active" style="width:14px;height:14px"></span><span class="size-dot" style="width:20px;height:20px"></span></div></div>
+  <div class="cta btn-sculpt"><svg class="icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 4.5v9.5l-8 5-8-5V7l8-4.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 7l8 4.800L20 7M12 11.800V21.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>りったいに する</span></div>
+ </div><p class="frame-caption">おえかき画面</p></section>
+ <section class="frame-wrap"><div class="phone screen-sculpt">
+  <div class="top-bar"><div class="top-group"><div class="icon-btn btn-back"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+   <div class="top-group"><div class="icon-btn btn-gallery"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="13.5" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3.5" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="13.5" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div></div></div>
+  <div class="stage"><div class="stage-floor"></div><div class="hint">さわると うごくよ</div><svg class="model" viewBox="0 0 340 300" width="100%" height="100%">
+  <defs>
+    <radialGradient id="puff" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#ffd08a"/><stop offset=".45" stop-color="#ff9a3c"/><stop offset="1" stop-color="#c9591a"/></radialGradient>
+    <radialGradient id="shade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity="0.28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+    <clipPath id="fc"><path d="M52 112 C52 62 108 34 168 40 C214 45 246 72 262 100 L306 62 C312 96 312 132 306 164 L262 126 C244 160 208 186 162 188 C100 190 52 162 52 112 Z"/></clipPath>
+  </defs>
+  <ellipse cx="176" cy="262" rx="126" ry="20" fill="url(#shade)"/>
+  <g transform="translate(6,22) rotate(-9 170 110)">
+    <path d="M52 112 C52 62 108 34 168 40 C214 45 246 72 262 100 L306 62 C312 96 312 132 306 164 L262 126 C244 160 208 186 162 188 C100 190 52 162 52 112 Z" transform="translate(9,11)" fill="#8f3d12"/>
+    <path d="M52 112 C52 62 108 34 168 40 C214 45 246 72 262 100 L306 62 C312 96 312 132 306 164 L262 126 C244 160 208 186 162 188 C100 190 52 162 52 112 Z" fill="url(#puff)"/>
+    <g clip-path="url(#fc)">
+      <path d="M120 60 C140 96 140 132 120 168" fill="none" stroke="#ffe14d" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+      <path d="M166 54 C186 94 186 134 166 174" fill="none" stroke="#ff5d7a" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+      <ellipse cx="130" cy="74" rx="62" ry="22" fill="#fff" opacity=".5" filter="url(#soft)"/>
+      <path d="M52 112 C52 62 108 34 168 40 C214 45 246 72 262 100 L306 62 C312 96 312 132 306 164 L262 126 C244 160 208 186 162 188 C100 190 52 162 52 112 Z" fill="none" stroke="#7a3410" stroke-width="16" opacity=".28" filter="url(#soft)"/>
+    </g>
+    <circle cx="88" cy="96" r="13" fill="#fff"/><circle cx="85" cy="97" r="5.5" fill="#2a1d36"/><circle cx="83" cy="94" r="2" fill="#fff"/>
+    <path d="M70 136 C82 146 96 146 106 138" fill="none" stroke="#7a3410" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M292 40l4 9 10 1.5-7.5 7 2 10-8.5-5-8.5 5 2-10-7.5-7 10-1.5z" fill="#ffe14d"/>
+  <circle cx="40" cy="70" r="5" fill="#fff" opacity=".9"/><circle cx="306" cy="150" r="4" fill="#fff" opacity=".8"/>
+</svg></div>
+  <div class="shape-pick"><div class="shape is-active"><span class="shape-blob"></span><span>ふうせん</span></div><div class="shape"><span class="shape-slab"></span><span>くっきー</span></div></div>
+  <div class="action-row"><div class="action"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 6l1.5-2.5h5L16 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>しゃしん</span></div><div class="action"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>どうが</span></div><div class="action"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 14v5M14 19l3-7 3 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ひろば</span></div></div>
+  <div class="cta btn-save"><span>さくひんばこに いれる</span></div>
+ </div><p class="frame-caption">りったい画面</p></section>
+</main></body></html>
