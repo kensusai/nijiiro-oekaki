@@ -42,13 +42,31 @@ const TOOLS = [
   { id: "bucket", name: "ばけつ", icon: "bucket" },
 ] as const satisfies readonly { id: ToolId; name: string; icon: IconName }[];
 
+/** What the app can ask of the paper from outside this screen. */
+export type PaperHandle = {
+  /** Replaces the paper with a saved drawing (image data URL), or a blank paper for null. */
+  load: (paper: string | null) => Promise<void>;
+  toDataUrl: () => string;
+  isEmpty: () => boolean;
+  getCanvas: () => HTMLCanvasElement;
+};
+
 type DrawScreenProps = {
+  /** Called once when the paper is ready to be used. */
+  onReady: (paper: PaperHandle) => void;
+  /** Called whenever the picture changes. */
+  onChange: () => void;
   onOpenGallery: () => void;
   /** Receives the paper bitmap when the child asks to turn the drawing into a solid. */
   onSculpt: (paper: HTMLCanvasElement) => void;
 };
 
-export function DrawScreen({ onOpenGallery, onSculpt }: DrawScreenProps) {
+export function DrawScreen({
+  onReady,
+  onChange,
+  onOpenGallery,
+  onSculpt,
+}: DrawScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<DrawEngine | null>(null);
   const [tool, setTool] = useState<ToolId>("pen");
@@ -59,14 +77,36 @@ export function DrawScreen({ onOpenGallery, onSculpt }: DrawScreenProps) {
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const [confirmingClear, setConfirmingClear] = useState(false);
 
+  // The callbacks are read through refs so the engine is created once, not on every render.
+  const onReadyRef = useRef(onReady);
+  const onChangeRef = useRef(onChange);
+  onReadyRef.current = onReady;
+  onChangeRef.current = onChange;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const engine = createDrawEngine(canvas, {
       onEmptyChange: setEmpty,
       onHistoryChange: setHistory,
+      onChange: () => onChangeRef.current(),
     });
     engineRef.current = engine;
+    onReadyRef.current({
+      load: async (paper) => {
+        if (paper === null) {
+          engine.load(null);
+          return;
+        }
+        const image = new Image();
+        image.src = paper;
+        await image.decode();
+        engine.load(image);
+      },
+      toDataUrl: engine.toDataUrl,
+      isEmpty: engine.isEmpty,
+      getCanvas: engine.getCanvas,
+    });
     return () => {
       engine.dispose();
       engineRef.current = null;

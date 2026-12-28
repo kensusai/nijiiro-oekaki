@@ -1,38 +1,221 @@
-import { useState } from "react";
-import { DrawScreen } from "../features/draw/DrawScreen";
-import { GalleryScreen } from "../features/gallery/GalleryScreen";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createArtworkStore } from "../core/artworkStore";
+import type { SolidShape } from "../core/solid/solid";
+import { DrawScreen, type PaperHandle } from "../features/draw/DrawScreen";
+import {
+  GalleryScreen,
+  type GalleryWorks,
+} from "../features/gallery/GalleryScreen";
 import { PlayScreen } from "../features/play/PlayScreen";
 import { SculptScreen } from "../features/sculpt/SculptScreen";
+import { createFileStore } from "../platform/fileStore";
+import { makeThumbnail } from "./thumbnail";
 
 type ScreenName = "draw" | "sculpt" | "play" | "gallery";
 
+/** How long after the last change the drawing in progress is written to storage. */
+const DRAFT_DELAY_MS = 1200;
+
+/** The work on the paper: which saved work it is (if any) and whether it has unsaved changes. */
+type Current = {
+  artworkId: string | null;
+  shape: SolidShape;
+  unsaved: boolean;
+};
+
+const BLANK: Current = { artworkId: null, shape: "balloon", unsaved: false };
+
 /** Screen switching follows the flow chart in docs/functional-design.md. */
 export function App() {
+  const [store] = useState(() => createArtworkStore(createFileStore()));
   const [screen, setScreen] = useState<ScreenName>("draw");
-  const [paper, setPaper] = useState<HTMLCanvasElement | null>(null);
+  const [works, setWorks] = useState<GalleryWorks>({ status: "loading" });
+  const paperRef = useRef<PaperHandle | null>(null);
+  // Changes on every stroke; kept in a ref so drawing never re-renders the app.
+  const currentRef = useRef<Current>(BLANK);
+  const draftTimer = useRef<number | null>(null);
+
+  const refreshWorks = useCallback(async () => {
+    try {
+      setWorks({ status: "ready", works: await store.list() });
+    } catch {
+      setWorks({ status: "failed" });
+    }
+  }, [store]);
+
+  const writeDraft = useCallback(async () => {
+    const paper = paperRef.current;
+    if (!paper) return;
+    const { artworkId, shape, unsaved } = currentRef.current;
+    try {
+      // Only unsaved work needs a draft; a saved or blank paper has nothing to lose.
+      await store.saveDraft(
+        unsaved && !paper.isEmpty()
+          ? { artworkId, shape, paper: paper.toDataUrl() }
+          : null,
+      );
+    } catch {
+      // The picture is still on screen; the next change tries again.
+    }
+  }, [store]);
+
+  const scheduleDraft = useCallback(() => {
+    if (draftTimer.current !== null) window.clearTimeout(draftTimer.current);
+    draftTimer.current = window.setTimeout(() => {
+      draftTimer.current = null;
+      void writeDraft();
+    }, DRAFT_DELAY_MS);
+  }, [writeDraft]);
+
+  // Write the draft right away when the app goes to the background: it may not come back.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void writeDraft();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [writeDraft]);
+
+  const handlePaperReady = useCallback(
+    async (paper: PaperHandle) => {
+      paperRef.current = paper;
+      try {
+        const draft = await store.loadDraft();
+        if (!draft) return;
+        await paper.load(draft.paper);
+        currentRef.current = {
+          artworkId: draft.artworkId,
+          shape: draft.shape,
+          unsaved: true,
+        };
+      } catch {
+        // A draft that cannot be read is skipped; the child starts on a blank paper.
+      }
+    },
+    [store],
+  );
+
+  const handlePaperChange = useCallback(() => {
+    currentRef.current = { ...currentRef.current, unsaved: true };
+    scheduleDraft();
+  }, [scheduleDraft]);
+
+  /** Saves what is on the paper to the gallery. @returns false when it could not be saved. */
+  const saveCurrent = useCallback(async (): Promise<boolean> => {
+    const paper = paperRef.current;
+    if (!paper || paper.isEmpty()) return true;
+    try {
+      const meta = await store.save({
+        id: currentRef.current.artworkId,
+        shape: currentRef.current.shape,
+        paper: paper.toDataUrl(),
+        thumbnail: makeThumbnail(paper.getCanvas()),
+      });
+      currentRef.current = {
+        artworkId: meta.id,
+        shape: meta.shape,
+        unsaved: false,
+      };
+      await store.saveDraft(null);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [store]);
+
+  /**
+   * Puts another picture on the paper. Unsaved work is saved to the gallery first, so a child
+   * never loses a drawing by opening another one. If that save fails, the paper is left alone.
+   */
+  const switchPaper = async (next: { id: string } | null) => {
+    const paper = paperRef.current;
+    if (!paper) return;
+    if (currentRef.current.unsaved && !(await saveCurrent())) return;
+    if (next === null) {
+      await paper.load(null);
+      currentRef.current = BLANK;
+    } else {
+      const loaded = await store.loadPaper(next.id);
+      if (!loaded) {
+        void refreshWorks();
+        return;
+      }
+      await paper.load(loaded.paper);
+      currentRef.current = {
+        artworkId: loaded.meta.id,
+        shape: loaded.meta.shape,
+        unsaved: false,
+      };
+    }
+    setScreen("draw");
+  };
+
+  const openGallery = () => {
+    setScreen("gallery");
+    void refreshWorks();
+  };
+
+  const handleSave = async () => {
+    const saved = await saveCurrent();
+    if (saved) openGallery();
+    return saved;
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await store.remove(id);
+      if (currentRef.current.artworkId === id) {
+        // The paper still shows it; treat it as a new, unsaved drawing.
+        currentRef.current = {
+          ...currentRef.current,
+          artworkId: null,
+          unsaved: true,
+        };
+        scheduleDraft();
+      }
+    } finally {
+      void refreshWorks();
+    }
+  };
+
+  const paper = paperRef.current;
 
   return (
     <>
       {/* The draw screen stays mounted so the paper survives a trip to another screen. */}
       <div hidden={screen !== "draw"}>
         <DrawScreen
-          onOpenGallery={() => setScreen("gallery")}
-          onSculpt={(drawn) => {
-            setPaper(drawn);
-            setScreen("sculpt");
-          }}
+          onReady={handlePaperReady}
+          onChange={handlePaperChange}
+          onOpenGallery={openGallery}
+          onSculpt={() => setScreen("sculpt")}
         />
       </div>
       {screen === "sculpt" && paper ? (
         <SculptScreen
-          paper={paper}
+          paper={paper.getCanvas()}
+          initialShape={currentRef.current.shape}
+          onShapeChange={(shape) => {
+            currentRef.current = {
+              ...currentRef.current,
+              shape,
+              unsaved: true,
+            };
+            scheduleDraft();
+          }}
           onBack={() => setScreen("draw")}
-          onOpenGallery={() => setScreen("gallery")}
+          onOpenGallery={openGallery}
+          onSave={handleSave}
         />
       ) : null}
       {screen === "gallery" ? (
         <GalleryScreen
-          onDraw={() => setScreen("draw")}
+          works={works}
+          onBack={() => setScreen("draw")}
+          onNew={() => void switchPaper(null)}
+          onOpen={(id) => void switchPaper({ id })}
+          onDelete={(id) => void handleDelete(id)}
+          onRetry={() => void refreshWorks()}
           onOpenPlay={() => setScreen("play")}
         />
       ) : null}

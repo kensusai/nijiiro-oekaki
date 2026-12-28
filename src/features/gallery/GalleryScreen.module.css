@@ -5,7 +5,169 @@
   letter-spacing: 0.06em;
 }
 
-.body {
+.grid {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  align-content: start;
+  padding-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.card {
+  aspect-ratio: 1 / 1;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #fff;
+  box-shadow: 0 12px 30px rgba(80, 60, 160, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.cardHolding {
+  outline: 4px solid #ff5d7a;
+  outline-offset: -4px;
+}
+
+.open {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.thumbnail {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(80, 60, 160, 0.25);
+  pointer-events: none;
+}
+
+.balloonMark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #fff 0,
+    #ffd08a 30%,
+    #ff9a3c 75%
+  );
+}
+
+.cookieMark {
+  width: 18px;
+  height: 15px;
+  border-radius: 5px;
+  background: #d49a52;
+  box-shadow: 3px 3px 0 #8a4f22;
+}
+
+.newCard {
+  aspect-ratio: 1 / 1;
+  border-radius: 28px;
+  background: var(--panel);
+  border: 2px dashed rgba(255, 255, 255, 0.95);
+  color: var(--active-ink);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.delete {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ff5d7a;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(80, 60, 160, 0.25);
+  touch-action: none;
+}
+
+.deleteRing {
+  position: absolute;
+  inset: 2px;
+  transform: rotate(-90deg);
+}
+
+.deleteRing circle {
+  fill: none;
+  stroke: #ff5d7a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+}
+
+/* The ring closes over the hold time (HOLD_MS in HoldToDelete.tsx). */
+.deleteHolding .deleteRing circle {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.5s linear;
+}
+
+.holdHint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px 12px 56px;
+  background: rgba(255, 93, 122, 0.28);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(120, 20, 50, 0.6);
+  pointer-events: none;
+}
+
+.message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 18px;
+  font-weight: 800;
+  position: relative;
+  z-index: 1;
+}
+
+.retry {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  box-shadow: var(--active-shadow);
+  font-weight: 800;
 }

@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import { createStage, type Stage } from "../../engine/stage/stage";
-import { Group, Hint, IconButton, Screen, TopBar } from "../../ui/controls";
+import {
+  BigButton,
+  Group,
+  Hint,
+  IconButton,
+  Screen,
+  TopBar,
+} from "../../ui/controls";
 import styles from "./SculptScreen.module.css";
 
 const SHAPES = [
@@ -16,19 +23,28 @@ const SHAPES = [
 type SculptScreenProps = {
   /** The drawing to turn into a solid. */
   paper: HTMLCanvasElement;
+  /** The shape shown first. */
+  initialShape: SolidShape;
+  onShapeChange: (shape: SolidShape) => void;
   onBack: () => void;
   onOpenGallery: () => void;
+  /** Saves the work to the gallery. Resolves to false when saving failed. */
+  onSave: () => Promise<boolean>;
 };
 
 /** Shows the drawing as a solid floating in a full-bleed space. */
 export function SculptScreen({
   paper,
+  initialShape,
+  onShapeChange,
   onBack,
   onOpenGallery,
+  onSave,
 }: SculptScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage | null>(null);
-  const [shape, setShape] = useState<SolidShape>("balloon");
+  const [shape, setShape] = useState<SolidShape>(initialShape);
+  const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,13 +63,26 @@ export function SculptScreen({
       ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
     if (!pixels) return;
     const mesh = buildSolid(pixels.data, paper.width, shape);
-    if (mesh)
+    if (mesh) {
       stageRef.current?.setSolid(
         mesh,
         paper,
         shape === "cookie" ? "baked" : "glossy",
       );
+    }
   }, [paper, shape]);
+
+  const handleShape = (next: SolidShape) => {
+    setShape(next);
+    onShapeChange(next);
+  };
+
+  const handleSave = async () => {
+    setSaving("busy");
+    const saved = await onSave();
+    // On success the app leaves this screen, so only failure needs showing.
+    if (!saved) setSaving("failed");
+  };
 
   return (
     <Screen variant="scene">
@@ -71,7 +100,11 @@ export function SculptScreen({
         </Group>
       </TopBar>
       <div className={styles.spacer}>
-        <Hint>ゆびで くるくる まわせるよ</Hint>
+        <Hint>
+          {saving === "failed"
+            ? "いれられなかったよ もういちど おしてね"
+            : "ゆびで くるくる まわせるよ"}
+        </Hint>
       </div>
       <div className={styles.shapePick}>
         {SHAPES.map((each) => (
@@ -84,13 +117,19 @@ export function SculptScreen({
                 : styles.shape
             }
             aria-pressed={each.id === shape}
-            onClick={() => setShape(each.id)}
+            onClick={() => handleShape(each.id)}
           >
             <span className={each.mark} />
             <span>{each.name}</span>
           </button>
         ))}
       </div>
+      <BigButton
+        icon="gallery"
+        label="さくひんばこに いれる"
+        disabled={saving === "busy"}
+        onPress={handleSave}
+      />
     </Screen>
   );
 }

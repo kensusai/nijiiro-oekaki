@@ -81,3 +81,4 @@ app → features → engine → core
 - `0001-app-shell-capacitor.md` — アプリの器に Capacitor を採用し、3D は three.js で描く
 - `0002-ui-react.md` — 画面は React と素の CSS で作る
 - `0003-engines-outside-react.md` — お絵描きと 3D のエンジンは React の外に置く
+- `0004-artwork-save-format.md` — 作品は端末内のファイルに、作品ごとのフォルダで保存する

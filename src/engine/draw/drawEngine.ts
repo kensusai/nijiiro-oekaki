@@ -19,6 +19,8 @@ export type DrawEngineOptions = {
   onEmptyChange?: (empty: boolean) => void;
   /** Called when what undo / redo can do changes. */
   onHistoryChange?: (state: { canUndo: boolean; canRedo: boolean }) => void;
+  /** Called whenever the picture changes, including undo and redo (not when a picture is loaded). */
+  onChange?: () => void;
   /** Called once for each thing the child does, so the app can react (for example with a sound). */
   onAction?: (tool: ToolId) => void;
 };
@@ -33,6 +35,15 @@ export type DrawEngine = {
   redo: () => void;
   /** Erases everything. Can be undone. */
   clear: () => void;
+  /**
+   * Replaces the paper with a saved drawing, or with a blank paper when given null.
+   * Undo history starts over.
+   */
+  load: (image: CanvasImageSource | null) => void;
+  /** The paper as a PNG data URL. */
+  toDataUrl: () => string;
+  /** True when nothing is drawn. */
+  isEmpty: () => boolean;
   /** The paper bitmap. Untouched areas are transparent. */
   getCanvas: () => HTMLCanvasElement;
   dispose: () => void;
@@ -77,11 +88,13 @@ export function createDrawEngine(
   context.lineCap = "round";
   context.lineJoin = "round";
 
-  const history = createHistory<Patch>({
-    maxEntries: MAX_UNDO_STEPS,
-    maxBytes: MAX_UNDO_BYTES,
-    sizeOf: (patch) => patch.before.data.length + patch.after.data.length,
-  });
+  const newHistory = () =>
+    createHistory<Patch>({
+      maxEntries: MAX_UNDO_STEPS,
+      maxBytes: MAX_UNDO_BYTES,
+      sizeOf: (patch) => patch.before.data.length + patch.after.data.length,
+    });
+  let history = newHistory();
   const stampPaths = new Map<StampId, Path2D>(
     STAMPS.map((stamp) => [stamp.id, new Path2D(stamp.path)]),
   );
@@ -148,6 +161,7 @@ export function createDrawEngine(
     notifyHistory();
     refreshEmpty();
     options.onAction?.(performed);
+    options.onChange?.();
   };
 
   const restore = (pixels: ImageData, x: number, y: number) => {
@@ -155,6 +169,7 @@ export function createDrawEngine(
     settledContext.putImageData(pixels, x, y);
     notifyHistory();
     refreshEmpty();
+    options.onChange?.();
   };
 
   const pointOf = (event: PointerEvent): Point =>
@@ -379,6 +394,19 @@ export function createDrawEngine(
       dirty = { x: 0, y: 0, width: PAPER_SIZE, height: PAPER_SIZE };
       commit("eraser");
     },
+    load: (image) => {
+      stroke = null;
+      dirty = null;
+      for (const target of [context, settledContext]) {
+        target.clearRect(0, 0, PAPER_SIZE, PAPER_SIZE);
+        if (image) target.drawImage(image, 0, 0, PAPER_SIZE, PAPER_SIZE);
+      }
+      history = newHistory();
+      notifyHistory();
+      refreshEmpty();
+    },
+    toDataUrl: () => canvas.toDataURL("image/png"),
+    isEmpty: () => empty,
     getCanvas: () => canvas,
     dispose: () => {
       canvas.removeEventListener("pointerdown", onPointerDown);
