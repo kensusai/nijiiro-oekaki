@@ -5,15 +5,20 @@ import styles from "./ui.module.css";
 type ScreenProps = {
   /** "scene" is the full-bleed 3D backdrop; "paper" is the regular glass backdrop. */
   variant?: "paper" | "scene";
+  /** Set when the screen shows a dark backdrop, so the glass controls stay readable. */
+  onDark?: boolean;
   children: ReactNode;
 };
 
-export function Screen({ variant = "paper", children }: ScreenProps) {
-  const className =
-    variant === "scene"
-      ? `${styles.screen} ${styles.screenScene}`
-      : styles.screen;
-  return <main className={className}>{children}</main>;
+export function Screen({
+  variant = "paper",
+  onDark = false,
+  children,
+}: ScreenProps) {
+  const classNames = [styles.screen];
+  if (variant === "scene") classNames.push(styles.screenScene);
+  if (onDark) classNames.push(styles.screenOnDark);
+  return <main className={classNames.join(" ")}>{children}</main>;
 }
 
 export function TopBar({ children }: { children: ReactNode }) {

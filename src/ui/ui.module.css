@@ -14,6 +14,12 @@
   background: var(--scene-bg);
 }
 
+/* Glass is nearly see-through; over a dark backdrop it is made more solid so icons stay clear. */
+.screenOnDark {
+  --surface: rgba(255, 255, 255, 0.82);
+  --panel: rgba(255, 255, 255, 0.72);
+}
+
 .topBar {
   display: flex;
   align-items: center;

@@ -10,8 +10,8 @@
   opacity: 0;
 }
 
-/* Grass with small flowers scattered over it. */
-.garden {
+/* A meadow: bright grass with small flowers scattered over it. */
+.meadow {
   background:
     radial-gradient(circle at 18% 24%, #fff 0 5px, transparent 6px) 0 0 / 190px
     170px,
@@ -28,25 +28,94 @@
       rgba(255, 255, 255, 0.35),
       transparent 60%
     ),
-    linear-gradient(#c9f2b0, #86d893);
+    linear-gradient(#d2f5a6, #8fdc7c);
 }
 
-/* Sea at the top, a line of foam, then sand. */
-.beach {
+/* A forest floor: deep green, fallen leaves, and patches of sunlight through the trees. */
+.forest {
+  background:
+    radial-gradient(ellipse 9px 5px at 22% 30%, #e8b24c 0 98%, transparent 100%)
+    0 0 / 210px 190px,
+    radial-gradient(ellipse 5px 9px at 70% 66%, #d9783a 0 98%, transparent 100%)
+    0 0 / 250px 230px,
+    radial-gradient(ellipse 8px 5px at 48% 84%, #b7d957 0 98%, transparent 100%)
+    0 0 / 170px 260px,
+    radial-gradient(
+      ellipse 45% 22% at 28% 30%,
+      rgba(255, 250, 190, 0.55),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 20% at 74% 62%,
+      rgba(255, 250, 190, 0.45),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 35% 16% at 34% 88%,
+      rgba(255, 250, 190, 0.35),
+      transparent 70%
+    ),
+    linear-gradient(#5fae63, #2f7d4f);
+}
+
+/* Under water: light falling from above, bubbles, deeper blue towards the bottom. */
+.water {
   background:
     radial-gradient(
-      circle at 30% 70%,
-      rgba(255, 255, 255, 0.5) 0 2px,
-      transparent 3px
+      circle at 24% 30%,
+      transparent 0 6px,
+      rgba(255, 255, 255, 0.75) 7px 8px,
+      transparent 9px
     )
-    0 0 / 90px 110px,
+    0 0 / 200px 240px,
+    radial-gradient(
+      circle at 70% 70%,
+      transparent 0 3px,
+      rgba(255, 255, 255, 0.7) 4px 5px,
+      transparent 6px
+    )
+    0 0 / 150px 190px,
+    radial-gradient(
+      circle at 52% 12%,
+      transparent 0 10px,
+      rgba(255, 255, 255, 0.55) 11px 12px,
+      transparent 13px
+    )
+    0 0 / 310px 330px,
     linear-gradient(
-      #6fcdf0 0,
-      #a9e6f6 20%,
-      #ffffff 24%,
-      #fbeecb 28%,
-      #f6dca0 100%
-    );
+      105deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.22) 28%,
+      transparent 36%,
+      transparent 52%,
+      rgba(255, 255, 255, 0.16) 60%,
+      transparent 70%
+    ),
+    linear-gradient(#8fe6f2, #3aa7e0 55%, #2a6fc4);
+}
+
+/* Space: a deep night colour, stars of several sizes, and two soft clouds of colour. */
+.space {
+  background:
+    radial-gradient(circle at 20% 28%, #fff 0 1.5px, transparent 2.5px) 0 0 /
+    130px 150px,
+    radial-gradient(circle at 66% 58%, #fff 0 1px, transparent 2px) 0 0 / 90px
+    110px,
+    radial-gradient(circle at 42% 82%, #ffe9a8 0 2.5px, transparent 4px) 0 0 /
+    260px 290px,
+    radial-gradient(circle at 84% 16%, #bfe3ff 0 2px, transparent 3.5px) 0 0 /
+    220px 340px,
+    radial-gradient(
+      ellipse 55% 26% at 24% 32%,
+      rgba(255, 110, 200, 0.4),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 24% at 78% 70%,
+      rgba(90, 190, 255, 0.4),
+      transparent 70%
+    ),
+    linear-gradient(#1c1450, #2c1f73 55%, #15103c);
 }
 
 .stage {
@@ -63,6 +132,11 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.06em;
+}
+
+.titleOnDark {
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(10, 5, 40, 0.6);
 }
 
 .spacer {

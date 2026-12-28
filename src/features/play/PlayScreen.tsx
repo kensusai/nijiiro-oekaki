@@ -35,8 +35,10 @@ type PlayScreenProps = {
 
 const BACKDROPS: Record<PlazaBackground, string | undefined> = {
   rainbow: styles.rainbow,
-  garden: styles.garden,
-  beach: styles.beach,
+  meadow: styles.meadow,
+  forest: styles.forest,
+  water: styles.water,
+  space: styles.space,
 };
 
 const SLOTS = Array.from({ length: PLAZA_CAPACITY }, (_, slot) => slot);
@@ -169,14 +171,22 @@ export function PlayScreen({
         : "ゆびで つかんで うごかせるよ";
 
   return (
-    <Screen variant="scene">
+    <Screen variant="scene" onDark={plaza.background === "space"}>
       <div className={`${styles.backdrop} ${BACKDROPS[plaza.background]}`} />
       <canvas ref={canvasRef} className={styles.stage} />
       <TopBar>
         <Group>
           <IconButton icon="back" label="もどる" onPress={onBack} />
         </Group>
-        <h1 className={styles.title}>ひろば</h1>
+        <h1
+          className={
+            plaza.background === "space"
+              ? `${styles.title} ${styles.titleOnDark}`
+              : styles.title
+          }
+        >
+          ひろば
+        </h1>
         <Group>
           <IconButton
             icon="scenery"

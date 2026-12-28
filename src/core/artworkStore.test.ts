@@ -91,7 +91,7 @@ test("the plaza is stored, and a deleted work leaves it", async () => {
   });
 
   await store.savePlaza({
-    background: "garden",
+    background: "space",
     pieces: [
       { artworkId: first.id, u: -0.5, v: 0.2 },
       { artworkId: second.id, u: 0.5, v: 0.8 },
@@ -100,7 +100,7 @@ test("the plaza is stored, and a deleted work leaves it", async () => {
   await store.remove(first.id);
 
   expect(await store.loadPlaza()).toEqual({
-    background: "garden",
+    background: "space",
     pieces: [{ artworkId: second.id, u: 0.5, v: 0.8 }],
   });
 });

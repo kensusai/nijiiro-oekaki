@@ -11,7 +11,13 @@ export const PLAZA_CAPACITY = 8;
 export type PlazaPiece = { artworkId: string; u: number; v: number };
 
 /** The grounds the plaza can show, in the order the background button steps through them. */
-export const PLAZA_BACKGROUNDS = ["rainbow", "garden", "beach"] as const;
+export const PLAZA_BACKGROUNDS = [
+  "rainbow",
+  "meadow",
+  "forest",
+  "water",
+  "space",
+] as const;
 
 export type PlazaBackground = (typeof PLAZA_BACKGROUNDS)[number];
 
