@@ -9,6 +9,7 @@ import {
 import { PlayScreen } from "../features/play/PlayScreen";
 import { SculptScreen } from "../features/sculpt/SculptScreen";
 import { createFileStore } from "../platform/fileStore";
+import { createSoundPlayer } from "../platform/sound";
 import { makeThumbnail } from "./thumbnail";
 
 type ScreenName = "draw" | "sculpt" | "play" | "gallery";
@@ -28,6 +29,7 @@ const BLANK: Current = { artworkId: null, shape: "balloon", unsaved: false };
 /** Screen switching follows the flow chart in docs/functional-design.md. */
 export function App() {
   const [store] = useState(() => createArtworkStore(createFileStore()));
+  const [sound] = useState(() => createSoundPlayer());
   const [screen, setScreen] = useState<ScreenName>("draw");
   const [works, setWorks] = useState<GalleryWorks>({ status: "loading" });
   // Where the back button of the plaza leads.
@@ -165,12 +167,16 @@ export function App() {
 
   const handleSave = async () => {
     const saved = await saveCurrent();
-    if (saved) openGallery();
+    if (saved) {
+      sound.play("save");
+      openGallery();
+    }
     return saved;
   };
 
   const handleDelete = async (id: string) => {
     try {
+      sound.play("away");
       await store.remove(id);
       if (currentRef.current.artworkId === id) {
         // The paper still shows it; treat it as a new, unsaved drawing.
@@ -197,7 +203,11 @@ export function App() {
           onChange={handlePaperChange}
           onOpenGallery={openGallery}
           onOpenPlay={() => openPlay("draw")}
-          onSculpt={() => setScreen("sculpt")}
+          playSound={sound.play}
+          onSculpt={() => {
+            sound.play("sculpt");
+            setScreen("sculpt");
+          }}
         />
       </div>
       {screen === "sculpt" && paper ? (
@@ -215,6 +225,7 @@ export function App() {
           onBack={() => setScreen("draw")}
           onOpenGallery={openGallery}
           onOpenPlay={() => openPlay("sculpt")}
+          playSound={sound.play}
           onSave={handleSave}
         />
       ) : null}
@@ -240,6 +251,7 @@ export function App() {
               ? { shape: loaded.meta.shape, paper: loaded.paper }
               : null;
           }}
+          playSound={sound.play}
           onBack={() => setScreen(playFrom)}
         />
       ) : null}

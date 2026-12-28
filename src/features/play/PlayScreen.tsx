@@ -18,6 +18,7 @@ import {
   createPlazaStage,
   type PlazaStage,
 } from "../../engine/stage/plazaStage";
+import type { SoundName } from "../../platform/sound";
 import { Group, Hint, IconButton, Screen, TopBar } from "../../ui/controls";
 import styles from "./PlayScreen.module.css";
 
@@ -30,6 +31,7 @@ type PlayScreenProps = {
   loadPaper: (
     id: string,
   ) => Promise<{ shape: SolidShape; paper: string } | null>;
+  playSound: (sound: SoundName) => void;
   onBack: () => void;
 };
 
@@ -61,6 +63,7 @@ export function PlayScreen({
   loadPlaza,
   savePlaza,
   loadPaper,
+  playSound,
   onBack,
 }: PlayScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -70,8 +73,8 @@ export function PlayScreen({
   const [plaza, setPlaza] = useState<Plaza>(EMPTY_PLAZA);
   const [ready, setReady] = useState(false);
   // The props are read through a ref so the stage is set up once, not on every render.
-  const io = useRef({ loadPlaza, savePlaza, loadPaper });
-  io.current = { loadPlaza, savePlaza, loadPaper };
+  const io = useRef({ loadPlaza, savePlaza, loadPaper, playSound });
+  io.current = { loadPlaza, savePlaza, loadPaper, playSound };
 
   const commit = useCallback((next: Plaza) => {
     plazaRef.current = next;
@@ -110,6 +113,7 @@ export function PlayScreen({
     let active = true;
     const stage = createPlazaStage(canvas, {
       onPieceMoved: (id, u, v) => commit(movePiece(plazaRef.current, id, u, v)),
+      onPieceTap: () => io.current.playSound("boing"),
     });
     stageRef.current = stage;
 
@@ -145,6 +149,7 @@ export function PlayScreen({
   const toggle = (id: string) => {
     const current = plazaRef.current;
     if (isPlaced(current, id)) {
+      playSound("away");
       stageRef.current?.removePiece(id);
       commit(removePiece(current, id));
       return;
@@ -152,6 +157,7 @@ export function PlayScreen({
     const next = placePiece(current, id);
     const piece = next.pieces.find((each) => each.artworkId === id);
     if (!piece) return;
+    playSound("pop");
     commit(next);
     show(piece)
       .catch(() => false)
@@ -192,7 +198,10 @@ export function PlayScreen({
             icon="scenery"
             label="はいけいを かえる"
             disabled={!ready}
-            onPress={() => commit(nextBackground(plazaRef.current))}
+            onPress={() => {
+              playSound("pop");
+              commit(nextBackground(plazaRef.current));
+            }}
           />
         </Group>
       </TopBar>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import { createStage, type Stage } from "../../engine/stage/stage";
+import type { SoundName } from "../../platform/sound";
 import {
   BigButton,
   Group,
@@ -29,6 +30,7 @@ type SculptScreenProps = {
   onBack: () => void;
   onOpenGallery: () => void;
   onOpenPlay: () => void;
+  playSound: (sound: SoundName) => void;
   /** Saves the work to the gallery. Resolves to false when saving failed. */
   onSave: () => Promise<boolean>;
 };
@@ -41,17 +43,22 @@ export function SculptScreen({
   onBack,
   onOpenGallery,
   onOpenPlay,
+  playSound,
   onSave,
 }: SculptScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const [shape, setShape] = useState<SolidShape>(initialShape);
+  const playSoundRef = useRef(playSound);
+  playSoundRef.current = playSound;
   const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const stage = createStage(canvas);
+    const stage = createStage(canvas, {
+      onSolidTap: () => playSoundRef.current("boing"),
+    });
     stageRef.current = stage;
     return () => {
       stage.dispose();
@@ -75,6 +82,7 @@ export function SculptScreen({
   }, [paper, shape]);
 
   const handleShape = (next: SolidShape) => {
+    if (next !== shape) playSound("pop");
     setShape(next);
     onShapeChange(next);
   };

@@ -12,6 +12,7 @@ import {
   createDrawEngine,
   type DrawEngine,
 } from "../../engine/draw/drawEngine";
+import type { SoundName } from "../../platform/sound";
 import {
   BigButton,
   ConfirmDialog,
@@ -58,6 +59,7 @@ type DrawScreenProps = {
   onChange: () => void;
   onOpenGallery: () => void;
   onOpenPlay: () => void;
+  playSound: (sound: SoundName) => void;
   /** Receives the paper bitmap when the child asks to turn the drawing into a solid. */
   onSculpt: (paper: HTMLCanvasElement) => void;
 };
@@ -67,6 +69,7 @@ export function DrawScreen({
   onChange,
   onOpenGallery,
   onOpenPlay,
+  playSound,
   onSculpt,
 }: DrawScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -84,6 +87,8 @@ export function DrawScreen({
   const onChangeRef = useRef(onChange);
   onReadyRef.current = onReady;
   onChangeRef.current = onChange;
+  const playSoundRef = useRef(playSound);
+  playSoundRef.current = playSound;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -92,6 +97,8 @@ export function DrawScreen({
       onEmptyChange: setEmpty,
       onHistoryChange: setHistory,
       onChange: () => onChangeRef.current(),
+      // The tools and their sounds share names.
+      onAction: (tool) => playSoundRef.current(tool),
     });
     engineRef.current = engine;
     onReadyRef.current({
@@ -135,6 +142,7 @@ export function DrawScreen({
   };
 
   const handleClear = () => {
+    playSound("clear");
     engineRef.current?.clear();
     setConfirmingClear(false);
   };
@@ -155,13 +163,19 @@ export function DrawScreen({
             icon="undo"
             label="もどす"
             disabled={!history.canUndo}
-            onPress={() => engineRef.current?.undo()}
+            onPress={() => {
+              playSound("undo");
+              engineRef.current?.undo();
+            }}
           />
           <IconButton
             icon="redo"
             label="やりなおす"
             disabled={!history.canRedo}
-            onPress={() => engineRef.current?.redo()}
+            onPress={() => {
+              playSound("redo");
+              engineRef.current?.redo();
+            }}
           />
           <IconButton
             icon="trash"

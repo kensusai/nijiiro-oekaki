@@ -82,3 +82,4 @@ app → features → engine → core
 - `0002-ui-react.md` — 画面は React と素の CSS で作る
 - `0003-engines-outside-react.md` — お絵描きと 3D のエンジンは React の外に置く
 - `0004-artwork-save-format.md` — 作品は端末内のファイルに、作品ごとのフォルダで保存する
+- `0005-sound-synthesis-and-silent-mode.md` — 効果音はアプリ内で合成し、マナーモードは Android 側のコードで見分ける
