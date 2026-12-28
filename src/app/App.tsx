@@ -1,23 +1,39 @@
-import { useEffect, useRef, useState } from "react";
-import { createStage } from "../engine/stage/stage";
-import "./app.css";
+import { useState } from "react";
+import { DrawScreen } from "../features/draw/DrawScreen";
+import { GalleryScreen } from "../features/gallery/GalleryScreen";
+import { PlayScreen } from "../features/play/PlayScreen";
+import { SculptScreen } from "../features/sculpt/SculptScreen";
 
-/** Tech-spike screen (plan M0-5): a 3D stage with an FPS readout. */
+type ScreenName = "draw" | "sculpt" | "play" | "gallery";
+
+/** Screen switching follows the flow chart in docs/functional-design.md. */
 export function App() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [fps, setFps] = useState<number | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const stage = createStage(canvas, { onFps: setFps });
-    return () => stage.dispose();
-  }, []);
+  const [screen, setScreen] = useState<ScreenName>("draw");
 
   return (
-    <main className="spike">
-      <canvas ref={canvasRef} className="spike-canvas" />
-      <output className="spike-fps">{fps === null ? "…" : `${fps} fps`}</output>
-    </main>
+    <>
+      {/* The draw screen stays mounted so the paper survives a trip to another screen. */}
+      <div hidden={screen !== "draw"}>
+        <DrawScreen
+          onOpenGallery={() => setScreen("gallery")}
+          onSculpt={() => setScreen("sculpt")}
+        />
+      </div>
+      {screen === "sculpt" ? (
+        <SculptScreen
+          onBack={() => setScreen("draw")}
+          onOpenGallery={() => setScreen("gallery")}
+        />
+      ) : null}
+      {screen === "gallery" ? (
+        <GalleryScreen
+          onDraw={() => setScreen("draw")}
+          onOpenPlay={() => setScreen("play")}
+        />
+      ) : null}
+      {screen === "play" ? (
+        <PlayScreen onBack={() => setScreen("gallery")} />
+      ) : null}
+    </>
   );
 }

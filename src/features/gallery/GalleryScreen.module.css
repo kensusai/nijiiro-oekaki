@@ -1,0 +1,11 @@
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}

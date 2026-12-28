@@ -1,0 +1,158 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + var(--pad-x))
+    calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + var(--pad-x));
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.screenScene {
+  background: var(--scene-bg);
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.group {
+  display: flex;
+  gap: 10px;
+}
+
+.glass {
+  background: var(--panel);
+  border: var(--border);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.iconButton {
+  composes: glass;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-btn);
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.12s ease;
+}
+
+.iconButton:disabled {
+  opacity: 0.45;
+}
+
+.toolRow {
+  composes: glass;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-panel);
+  position: relative;
+  z-index: 1;
+}
+
+.toolButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 9px 0 7px;
+  border-radius: var(--r-tool);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    transform 0.12s ease,
+    background 0.15s ease;
+}
+
+.toolButtonActive {
+  background: var(--active-bg);
+  color: var(--active-ink);
+  box-shadow: var(--active-shadow);
+}
+
+.bigButton {
+  min-height: 68px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--cta-ink);
+  background: var(--cta);
+  box-shadow: var(--cta-shadow);
+  border: var(--cta-border);
+  text-shadow: 0 1px 6px rgba(60, 30, 120, 0.35);
+  position: relative;
+  z-index: 1;
+  transition:
+    transform 0.12s ease,
+    opacity 0.15s ease;
+}
+
+.bigButton:disabled {
+  opacity: 0.45;
+}
+
+.hint {
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--hint-bg);
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: var(--swatch-shadow);
+  transition: transform 0.12s ease;
+  position: relative;
+}
+
+/* Enlarge the touch target to 48px without changing the visual size. */
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.swatchActive {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.iconButton:active:not(:disabled),
+.toolButton:active:not(:disabled),
+.bigButton:active:not(:disabled),
+.swatch:active {
+  transform: scale(0.92);
+}

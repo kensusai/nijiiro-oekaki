@@ -1,0 +1,138 @@
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "./Icon";
+import styles from "./ui.module.css";
+
+type ScreenProps = {
+  /** "scene" is the full-bleed 3D backdrop; "paper" is the regular glass backdrop. */
+  variant?: "paper" | "scene";
+  children: ReactNode;
+};
+
+export function Screen({ variant = "paper", children }: ScreenProps) {
+  const className =
+    variant === "scene"
+      ? `${styles.screen} ${styles.screenScene}`
+      : styles.screen;
+  return <main className={className}>{children}</main>;
+}
+
+export function TopBar({ children }: { children: ReactNode }) {
+  return <div className={styles.topBar}>{children}</div>;
+}
+
+export function Group({ children }: { children: ReactNode }) {
+  return <div className={styles.group}>{children}</div>;
+}
+
+type IconButtonProps = {
+  icon: IconName;
+  /** Hiragana name read by screen readers; not shown. */
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+export function IconButton({
+  icon,
+  label,
+  disabled = false,
+  onPress,
+}: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      className={styles.iconButton}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+export function ToolRow({ children }: { children: ReactNode }) {
+  return <div className={styles.toolRow}>{children}</div>;
+}
+
+type ToolButtonProps = {
+  icon: IconName;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+};
+
+export function ToolButton({
+  icon,
+  label,
+  active = false,
+  onPress,
+}: ToolButtonProps) {
+  const className = active
+    ? `${styles.toolButton} ${styles.toolButtonActive}`
+    : styles.toolButton;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={active}
+      onClick={onPress}
+    >
+      <Icon name={icon} size={28} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+type BigButtonProps = {
+  icon?: IconName;
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+export function BigButton({
+  icon,
+  label,
+  disabled = false,
+  onPress,
+}: BigButtonProps) {
+  return (
+    <button
+      type="button"
+      className={styles.bigButton}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      {icon ? <Icon name={icon} size={30} /> : null}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function Hint({ children }: { children: ReactNode }) {
+  return <p className={styles.hint}>{children}</p>;
+}
+
+type SwatchProps = {
+  color: string;
+  label: string;
+  active: boolean;
+  onPress: () => void;
+};
+
+export function Swatch({ color, label, active, onPress }: SwatchProps) {
+  const className = active
+    ? `${styles.swatch} ${styles.swatchActive}`
+    : styles.swatch;
+  return (
+    <button
+      type="button"
+      className={className}
+      style={{ background: color }}
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onPress}
+    />
+  );
+}
