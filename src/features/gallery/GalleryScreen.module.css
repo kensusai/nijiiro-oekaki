@@ -28,7 +28,7 @@
   overflow: hidden;
 }
 
-.cardHolding {
+.cardDeleting {
   outline: 4px solid #ff5d7a;
   outline-offset: -4px;
 }
@@ -110,43 +110,6 @@
   color: #ff5d7a;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 4px 12px rgba(80, 60, 160, 0.25);
-  touch-action: none;
-}
-
-.deleteRing {
-  position: absolute;
-  inset: 2px;
-  transform: rotate(-90deg);
-}
-
-.deleteRing circle {
-  fill: none;
-  stroke: #ff5d7a;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 120;
-  stroke-dashoffset: 120;
-}
-
-/* The ring closes over the hold time (HOLD_MS in HoldToDelete.tsx). */
-.deleteHolding .deleteRing circle {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1.5s linear;
-}
-
-.holdHint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 12px 12px 56px;
-  background: rgba(255, 93, 122, 0.28);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 800;
-  text-align: center;
-  text-shadow: 0 1px 6px rgba(120, 20, 50, 0.6);
-  pointer-events: none;
 }
 
 .message {

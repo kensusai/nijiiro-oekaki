@@ -1,9 +1,14 @@
 import { useState } from "react";
 import type { ArtworkSummary } from "../../core/artworkStore";
-import { Group, IconButton, Screen, TopBar } from "../../ui/controls";
+import {
+  ConfirmDialog,
+  Group,
+  IconButton,
+  Screen,
+  TopBar,
+} from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import styles from "./GalleryScreen.module.css";
-import { HoldToDelete } from "./HoldToDelete";
 
 /** The saved works as the gallery knows them: still loading, failed to load, or loaded. */
 export type GalleryWorks =
@@ -30,7 +35,8 @@ export function GalleryScreen({
   onRetry,
   onOpenPlay,
 }: GalleryScreenProps) {
-  const [holdingId, setHoldingId] = useState<string | null>(null);
+  // The work whose delete is waiting for a yes or no.
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   return (
     <Screen>
@@ -67,8 +73,8 @@ export function GalleryScreen({
             <div
               key={work.id}
               className={
-                work.id === holdingId
-                  ? `${styles.card} ${styles.cardHolding}`
+                work.id === deletingId
+                  ? `${styles.card} ${styles.cardDeleting}`
                   : styles.card
               }
             >
@@ -89,18 +95,31 @@ export function GalleryScreen({
                   }
                 />
               </span>
-              {work.id === holdingId ? (
-                <span className={styles.holdHint}>おしつづけると きえるよ</span>
-              ) : null}
-              <HoldToDelete
-                onDelete={() => onDelete(work.id)}
-                onHoldingChange={(holding) =>
-                  setHoldingId(holding ? work.id : null)
-                }
-              />
+              <button
+                type="button"
+                className={styles.delete}
+                aria-label="この えを けす"
+                onClick={() => setDeletingId(work.id)}
+              >
+                <Icon name="trash" size={22} />
+              </button>
             </div>
           ))}
         </div>
+      ) : null}
+
+      {deletingId !== null ? (
+        <ConfirmDialog
+          icon="trash"
+          question="この えを けす?"
+          confirmLabel="けす"
+          cancelLabel="やめる"
+          onConfirm={() => {
+            onDelete(deletingId);
+            setDeletingId(null);
+          }}
+          onCancel={() => setDeletingId(null)}
+        />
       ) : null}
     </Screen>
   );
