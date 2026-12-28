@@ -13,7 +13,7 @@ description: CIパイプライン(lint・テスト・ビルドの自動実行)�
 
 1. CI基盤を確定し、`docs/tech-stack.md` に記録する。リポジトリのホストに合わせるのが基本(GitHub → GitHub Actions、GitLab → GitLab CI)。既に CI がある場合は現状を棚卸しし、不足を埋める形で進める。
 2. `docs/ci.md` を作成する。
-3. パイプラインを実装する(例: `.github/workflows/ci.yml`、`.gitlab-ci.yml`)。実行するコマンドはプロジェクトの実コマンドをそのまま使う。
+3. パイプラインを実装する(例: `.github/workflows/ci.yml`、`.gitlab-ci.yml`)。実行するコマンドはプロジェクトの実コマンド(`npm run test`・`npm run lint`・`npm run build`)をそのまま使う。
 4. 検証: 設定ファイルの構文チェックを行い、push / PR でパイプラインが実際に走ってグリーンになることを確認する。
 
 ## docs/ci.md に含める内容
@@ -33,4 +33,4 @@ description: CIパイプライン(lint・テスト・ビルドの自動実行)�
 - シークレットをワークフローファイル・ログ・リポジトリに書かない。
 - パイプラインの変更もコードと同じくレビュー対象とする。
 - 新しいチェックを追加するときは、まずローカルで通ることを確認してから CI に載せる。
-<!-- agent-ready:content-hash c20bc461d029 -->
+<!-- agent-ready:content-hash 9f20a5364b18 -->

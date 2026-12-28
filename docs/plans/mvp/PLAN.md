@@ -11,7 +11,7 @@
 
 ## フェーズ 0: 土台と技術検証
 
-- [ ] M0-1: プロジェクトの土台を作る
+- [x] M0-1: プロジェクトの土台を作る
   - 対象ファイル: `package.json`、`mise.toml`、`tsconfig.json`、`vite.config.ts`、`biome.json`、`.gitignore`、`index.html`、`src/app/main.tsx`、`design/reference/sample.html`
   - 手順: 直下の `index.html` を `design/reference/sample.html` に移す。Node 24 を `mise.toml` で固定。Vite + React + TypeScript(strict)、Vitest、Biome を入れ、`dev`・`build`・`test`・`lint`・`typecheck` の npm スクリプトを用意する。`src/` に `docs/architecture.md` のディレクトリを作る。
   - 検証: 4つのスクリプトが通る。`npm run dev` でブラウザに空の画面が出る。`agent-ready check` → 乖離があれば `agent-ready update`。
@@ -179,3 +179,5 @@
   - 完了条件: 知人に配る手順が文書にある。配布そのものはオーナーが行う。
 
 ## 進捗ログ
+
+- 2026-12-28 M0-1: Vite + React + TypeScript + Vitest + Biome の土台を作成。サンプルを `design/reference/sample.html` へ移動。Node 24 を `mise.toml` で固定。検証: lint・typecheck・test(1件)・build が成功、ブラウザで表示を確認、`agent-ready update` 後に乖離なし。

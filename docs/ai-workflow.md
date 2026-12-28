@@ -4,7 +4,7 @@
 
 ## 検出された技術スタック
 
-Unknown stack
+React + TypeScript + Vitest
 
 ## まずこれだけ: やりたいこと → 入口
 
@@ -60,7 +60,8 @@ Claude Code 以外のエージェント(Codex 等)では、スキル名を添え
 1. タスクの種類に合った `skills/` の手順書を選ぶ(バグ修正・機能追加・レビュー・リファクタリング・テスト・ドキュメント)。
 2. エージェントに編集の前に計画させ、曖昧な点には仮定を明示させる。
 3. タスクは小さく焦点を絞る — 一度に1つのバグ、1つの機能、1つのリファクタリング。
-5. エージェントの差分も他のコントリビューターのPRと同様にレビューする。
+4. タスク完了宣言の前に `npm run test` の実行をエージェントに要求する。
+5. エージェントの差分も他のコントリビューターのPRと同様にレビューする(`/review` コマンドや `skills/code-review/SKILL.md` が使えます)。
 
 ## 最新の状態に保つ
 
@@ -72,4 +73,4 @@ Claude Code 以外のエージェント(Codex 等)では、スキル名を添え
 - `--force` **なし**で `init` を再実行しても既存ファイルは上書きされません。生成ファイルは自由に手で編集できます。
 - README の `agent-ready:begin` / `agent-ready:end` マーカー間のセクション(`--readme` でオプトインした場合のみ生成)は agent-ready が管理します。この中の編集は再生成時に置き換えられます。
 - `CLAUDE.md` ⇄ `AGENTS.md` の相互変換は `agent-ready convert` でできます。
-<!-- agent-ready:content-hash d66df783455e -->
+<!-- agent-ready:content-hash bc176ddac761 -->

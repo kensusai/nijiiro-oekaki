@@ -11,7 +11,7 @@ description: 技術選定の理由と不採用候補を docs/tech-stack.md と A
 
 ## 進め方
 
-1. 現在のスタック(Unknown stack)を出発点に、リポジトリの依存関係と設定ファイルから採用技術を棚卸しする。
+1. 現在のスタック(React + TypeScript + Vitest)を出発点に、リポジトリの依存関係と設定ファイルから採用技術を棚卸しする。
 2. 各カテゴリについて、採用技術・採用理由・検討した代替案を `docs/tech-stack.md` に記録する。
 3. 主要な選定(全体スタック、DB、認証方式など)は `docs/adr/0001-tech-stack.md` のように ADR にも残す。
 4. 未決定のカテゴリは「未選定」と明記し、選定基準と候補を書く。
@@ -34,4 +34,4 @@ description: 技術選定の理由と不採用候補を docs/tech-stack.md と A
 
 - 新しい依存を追加する前に、このドキュメントの方針と照合する。方針にない依存は追加前に提案として挙げる。
 - 「流行っているから」は採用理由にしない。要件・制約に紐づけて書く。
-<!-- agent-ready:content-hash b8decc3f0b8c -->
+<!-- agent-ready:content-hash 985c932a48eb -->

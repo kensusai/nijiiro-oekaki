@@ -4,9 +4,9 @@ OpenAI Codex をはじめ、`AGENTS.md` を読み取るAIコーディングエ�
 
 ## プロジェクト概要
 
-**nijiiro-oekaki** — 5〜6才以上の子ども向けお絵描きアプリ「にじいろおえかき」。概要は `docs/project-overview.md`、要件は `docs/requirements.md`。直下の `index.html` はサンプルで、仕様の根拠にしない。
+**nijiiro-oekaki** — 5〜6才以上の子ども向けお絵描きアプリ「にじいろおえかき」。概要は `docs/project-overview.md`、要件は `docs/requirements.md`。`design/reference/sample.html` は参考のサンプルで、仕様の根拠にしない。
 
-検出された技術スタック: **Unknown stack**
+検出された技術スタック: **React + TypeScript + Vitest**
 
 
 ## 設計の決まり(docs/architecture.md の要約)
@@ -43,4 +43,22 @@ OpenAI Codex をはじめ、`AGENTS.md` を読み取るAIコーディングエ�
 
 ## テスト
 
-テスト環境が検出されませんでした。テストフレームワークを導入する前に、このプロジェクトのテスト方法をメンテナーに確認してください。
+Vitest を使う。テストは対象の隣に `*.test.ts` として置く。リポジトリ全体の決まり(依存方向など)のテストは `tests/` に置く。
+
+- テスト: `npm run test`
+- テスト(1ファイル): `npx vitest run <path/to/file.test.ts>`
+
+## 開発コマンド
+
+Node 24 を使う(`mise.toml` で固定)。mise のシェル連携が効いていない環境では、各コマンドの前に `mise exec --` を付ける。
+
+- インストール: `npm install`
+- 開発サーバー: `npm run dev`
+- ビルド: `npm run build`
+- テスト: `npm run test`
+- テスト(1ファイル): `npx vitest run <path/to/file.test.ts>`
+- Lint: `npm run lint`
+- フォーマット(自動修正): `npm run format`
+- 型チェック: `npm run typecheck`
+
+変更を終える前に、lint・型チェック・テスト・ビルドの4つを通す。
