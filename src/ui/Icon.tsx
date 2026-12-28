@@ -128,6 +128,13 @@ const ICONS = {
       <path {...stroke} d="M8 14v5M14 19l3-7 3 7" />
     </>
   ),
+  scenery: (
+    <>
+      <rect {...stroke} x="3" y="4" width="18" height="16" rx="3" />
+      <circle {...stroke} cx="8.5" cy="9.5" r="1.8" />
+      <path {...stroke} d="M3.5 17.5l5-5 3.5 3.5 3-3 5.5 5.5" />
+    </>
+  ),
   plus: <path {...stroke} strokeWidth={3} d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

@@ -1,3 +1,54 @@
+/* The ground the solids stand on. The camera looks down, so the whole screen is ground. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.2s ease;
+}
+
+/* The scene's own rainbow shows through. */
+.rainbow {
+  opacity: 0;
+}
+
+/* Grass with small flowers scattered over it. */
+.garden {
+  background:
+    radial-gradient(circle at 18% 24%, #fff 0 5px, transparent 6px) 0 0 / 190px
+    170px,
+    radial-gradient(circle at 18% 24%, #ffd84a 0 2px, transparent 3px) 0 0 /
+    190px 170px,
+    radial-gradient(circle at 72% 62%, #ffb3d1 0 5px, transparent 6px) 0 0 /
+    230px 210px,
+    radial-gradient(circle at 72% 62%, #fff6a8 0 2px, transparent 3px) 0 0 /
+    230px 210px,
+    radial-gradient(circle at 44% 86%, #fff3a1 0 4px, transparent 5px) 0 0 /
+    160px 250px,
+    radial-gradient(
+      ellipse at 30% 40%,
+      rgba(255, 255, 255, 0.35),
+      transparent 60%
+    ),
+    linear-gradient(#c9f2b0, #86d893);
+}
+
+/* Sea at the top, a line of foam, then sand. */
+.beach {
+  background:
+    radial-gradient(
+      circle at 30% 70%,
+      rgba(255, 255, 255, 0.5) 0 2px,
+      transparent 3px
+    )
+    0 0 / 90px 110px,
+    linear-gradient(
+      #6fcdf0 0,
+      #a9e6f6 20%,
+      #ffffff 24%,
+      #fbeecb 28%,
+      #f6dca0 100%
+    );
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -12,11 +63,6 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.06em;
-}
-
-/* Keeps the title centred: as wide as the back button on the other side. */
-.titleBalance {
-  width: 52px;
 }
 
 .spacer {

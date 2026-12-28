@@ -4,6 +4,7 @@ import {
   isFull,
   keepExisting,
   movePiece,
+  nextBackground,
   PLAZA_CAPACITY,
   parsePlaza,
   placePiece,
@@ -48,6 +49,21 @@ describe("plaza", () => {
     ).toEqual(["work-2"]);
   });
 
+  it("steps through the backgrounds and keeps the choice when stored", () => {
+    let plaza = fill(1);
+    const seen = [plaza.background];
+    for (let k = 0; k < 3; k++) {
+      plaza = nextBackground(plaza);
+      seen.push(plaza.background);
+    }
+    expect(seen).toEqual(["rainbow", "garden", "beach", "rainbow"]);
+    const garden = nextBackground(fill(1));
+    expect(parsePlaza(serializePlaza(garden)).background).toBe("garden");
+    expect(
+      parsePlaza('{"version":1,"pieces":[],"background":"moon"}').background,
+    ).toBe("rainbow");
+  });
+
   it("round-trips through its stored form", () => {
     const plaza = movePiece(fill(3), "work-1", -0.25, 0.5);
     expect(parsePlaza(serializePlaza(plaza))).toEqual(plaza);
@@ -68,6 +84,7 @@ describe("plaza", () => {
       ],
     });
     expect(parsePlaza(mixed)).toEqual({
+      background: "rainbow",
       pieces: [{ artworkId: "a", u: 1, v: 0.5 }],
     });
   });

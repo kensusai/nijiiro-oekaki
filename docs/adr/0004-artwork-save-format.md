@@ -11,7 +11,7 @@ works/<作品ID>/meta.json   … { version, id, createdAt, updatedAt, shape }
 works/<作品ID>/paper.txt   … 絵(1024×1024 の PNG を data URL の文字列にしたもの)
 works/<作品ID>/thumb.txt   … 一覧用の小さい絵(同じく data URL)
 draft.json                 … 描きかけ { version, artworkId, shape, paper }
-plaza.json                 … ひろば { version, pieces: [{ artworkId, u, v }] }
+plaza.json                 … ひろば { version, pieces: [{ artworkId, u, v }], background }
 ```
 
 - `meta.json` を最後に書く。`meta.json` が無い・読めないフォルダは一覧に出さない(書きかけで止まった作品を見せないため)。

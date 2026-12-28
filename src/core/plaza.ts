@@ -10,9 +10,14 @@ export const PLAZA_CAPACITY = 8;
  */
 export type PlazaPiece = { artworkId: string; u: number; v: number };
 
-export type Plaza = { pieces: PlazaPiece[] };
+/** The grounds the plaza can show, in the order the background button steps through them. */
+export const PLAZA_BACKGROUNDS = ["rainbow", "garden", "beach"] as const;
 
-export const EMPTY_PLAZA: Plaza = { pieces: [] };
+export type PlazaBackground = (typeof PLAZA_BACKGROUNDS)[number];
+
+export type Plaza = { pieces: PlazaPiece[]; background: PlazaBackground };
+
+export const EMPTY_PLAZA: Plaza = { pieces: [], background: "rainbow" };
 
 /** Spots tried for a newly placed solid, front row first. */
 const SPOTS: readonly (readonly [number, number])[] = [
@@ -60,6 +65,7 @@ export function placePiece(plaza: Plaza, artworkId: string): Plaza {
     }
   }
   return {
+    ...plaza,
     pieces: [...plaza.pieces, { artworkId, u: best[0], v: best[1] }],
   };
 }
@@ -72,6 +78,7 @@ export function movePiece(
   v: number,
 ): Plaza {
   return {
+    ...plaza,
     pieces: plaza.pieces.map((piece) =>
       piece.artworkId === artworkId
         ? { artworkId, u: clamp(u, -1, 1), v: clamp(v, 0, 1) }
@@ -82,6 +89,7 @@ export function movePiece(
 
 export function removePiece(plaza: Plaza, artworkId: string): Plaza {
   return {
+    ...plaza,
     pieces: plaza.pieces.filter((piece) => piece.artworkId !== artworkId),
   };
 }
@@ -93,7 +101,19 @@ export function keepExisting(
 ): Plaza {
   const existing = new Set(existingIds);
   return {
+    ...plaza,
     pieces: plaza.pieces.filter((piece) => existing.has(piece.artworkId)),
+  };
+}
+
+/** The background that follows the current one; after the last comes the first again. */
+export function nextBackground(plaza: Plaza): Plaza {
+  const at = PLAZA_BACKGROUNDS.indexOf(plaza.background);
+  return {
+    ...plaza,
+    background: PLAZA_BACKGROUNDS[
+      (at + 1) % PLAZA_BACKGROUNDS.length
+    ] as PlazaBackground,
   };
 }
 
@@ -107,7 +127,7 @@ export function parsePlaza(text: string | null): Plaza {
   try {
     const data: unknown = JSON.parse(text);
     if (typeof data !== "object" || data === null) return EMPTY_PLAZA;
-    const { version, pieces } = data as Record<string, unknown>;
+    const { version, pieces, background } = data as Record<string, unknown>;
     if (version !== SAVE_FORMAT_VERSION || !Array.isArray(pieces)) {
       return EMPTY_PLAZA;
     }
@@ -123,7 +143,9 @@ export function parsePlaza(text: string | null): Plaza {
       seen.add(artworkId);
       kept.push({ artworkId, u: clamp(u, -1, 1), v: clamp(v, 0, 1) });
     }
-    return { pieces: kept };
+    // Files written before backgrounds existed have none; they keep the first one.
+    const known = PLAZA_BACKGROUNDS.find((each) => each === background);
+    return { pieces: kept, background: known ?? EMPTY_PLAZA.background };
   } catch {
     return EMPTY_PLAZA;
   }
