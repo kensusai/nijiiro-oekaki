@@ -150,6 +150,77 @@
   white-space: nowrap;
 }
 
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(60, 40, 140, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dialog {
+  width: min(340px, 100%);
+  padding: 26px 22px 22px;
+  border-radius: var(--r-card);
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--paper-border);
+  box-shadow: var(--shadow-paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.dialogIcon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ff5d7a;
+  background: #ffe6ec;
+}
+
+.dialogQuestion {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.dialogActions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+
+.dialogCancel,
+.dialogConfirm {
+  min-height: 64px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.dialogCancel {
+  background: #ece9ff;
+  color: var(--active-ink);
+}
+
+.dialogConfirm {
+  background: #ff5d7a;
+  color: #fff;
+}
+
 .iconButton:active:not(:disabled),
 .toolButton:active:not(:disabled),
 .bigButton:active:not(:disabled),

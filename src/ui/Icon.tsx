@@ -15,6 +15,66 @@ const ICONS = {
       d="M5 19l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L9.6 17.8 5 19z"
     />
   ),
+  rainbow: (
+    <>
+      <path
+        d="M3 18a9 9 0 0 1 18 0"
+        fill="none"
+        stroke="#ff5d7a"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+      <path
+        d="M6.5 18a5.5 5.5 0 0 1 11 0"
+        fill="none"
+        stroke="#ffc233"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 18a2 2 0 0 1 4 0"
+        fill="none"
+        stroke="#3ec5ff"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path
+        fill="currentColor"
+        d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1L12 2.5z"
+      />
+      <circle fill="currentColor" cx="19" cy="18.5" r="1.6" />
+      <circle fill="currentColor" cx="5" cy="5" r="1.2" />
+    </>
+  ),
+  eraser: (
+    <>
+      <path
+        {...stroke}
+        d="M4 15.5l8.5-8.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18.5H7L4 15.5z"
+      />
+      <path {...stroke} d="M9 10.5l5.5 5.5" />
+    </>
+  ),
+  stamp: (
+    <path
+      {...stroke}
+      d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3z"
+    />
+  ),
+  bucket: (
+    <>
+      <path
+        {...stroke}
+        d="M5 9h14l-1.6 10a2 2 0 0 1-2 1.7H8.6a2 2 0 0 1-2-1.7L5 9z"
+      />
+      <path {...stroke} d="M7.5 9a4.5 4.5 0 0 1 9 0" />
+    </>
+  ),
+  check: <path {...stroke} strokeWidth={3} d="M5 12.5l4.5 4.5L19 7.5" />,
   undo: (
     <>
       <path {...stroke} d="M8 6L4 10l4 4" />

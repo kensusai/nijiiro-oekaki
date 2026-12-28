@@ -136,3 +136,58 @@ export function Swatch({ color, label, active, onPress }: SwatchProps) {
     />
   );
 }
+
+type ConfirmDialogProps = {
+  /** Icon that says what is about to happen. */
+  icon: IconName;
+  /** Short hiragana question. */
+  question: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+/** A yes/no question over the screen. Cancelling is the larger, calmer choice. */
+export function ConfirmDialog({
+  icon,
+  question,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  return (
+    <div className={styles.scrim}>
+      <div
+        className={styles.dialog}
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={question}
+      >
+        <span className={styles.dialogIcon}>
+          <Icon name={icon} size={44} />
+        </span>
+        <p className={styles.dialogQuestion}>{question}</p>
+        <div className={styles.dialogActions}>
+          <button
+            type="button"
+            className={styles.dialogCancel}
+            onClick={onCancel}
+          >
+            <Icon name="back" size={28} />
+            <span>{cancelLabel}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.dialogConfirm}
+            onClick={onConfirm}
+          >
+            <Icon name="check" size={28} />
+            <span>{confirmLabel}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

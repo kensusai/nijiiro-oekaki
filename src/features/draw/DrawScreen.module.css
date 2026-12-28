@@ -80,3 +80,35 @@
   opacity: 1;
   background: var(--accent);
 }
+
+.stampSlot {
+  height: 62px;
+  position: relative;
+  z-index: 1;
+}
+
+.stampRow {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-panel);
+  background: rgba(255, 255, 255, 0.72);
+  border: var(--border);
+  box-shadow: var(--shadow-panel);
+  position: relative;
+  z-index: 1;
+}
+
+.stamp {
+  min-height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.stampActive {
+  background: var(--active-bg);
+  box-shadow: var(--active-shadow);
+}
