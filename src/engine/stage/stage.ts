@@ -23,7 +23,12 @@ import {
   WebGLRenderer,
 } from "three";
 import type { SolidMesh } from "../../core/solid/solid";
-import { type CaptureBackdrop, captureScene } from "./capture";
+import {
+  type CaptureBackdrop,
+  captureScene,
+  type FrameRecorder,
+  startRecording,
+} from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
 import {
   createSolidKit,
@@ -52,6 +57,16 @@ export type Stage = {
   ) => void;
   /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
   capture: (backdrop: CaptureBackdrop) => string;
+  /**
+   * Records a video of the solid turning once, over a backdrop of the given colours.
+   * Touches are ignored meanwhile.
+   * @param onProgress Called every frame with 0 to 1.
+   * @returns the video, or null when this device cannot record or nothing is shown.
+   */
+  recordTurn: (
+    backdrop: CaptureBackdrop,
+    onProgress: (progress: number) => void,
+  ) => Promise<Blob | null>;
   /** Stops rendering and releases GPU resources. */
   dispose: () => void;
 };
@@ -67,6 +82,8 @@ const FLOAT_HEIGHT = 0.6;
 const FLOOR_Y = -0.9;
 /** Seconds the solid takes to pop in after it is set. */
 const POP_SECONDS = 0.45;
+/** Length of a recorded turn. */
+const TURN_SECONDS = 4;
 /** A touch shorter and steadier than this is a tap, not a drag. */
 const TAP_MAX_MS = 280;
 const TAP_MAX_MOVE = 12;
@@ -270,6 +287,7 @@ export function createStage(
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    if (turn) return;
     press =
       pointers.size === 0
         ? { x: event.clientX, y: event.clientY, at: performance.now() }
@@ -308,13 +326,38 @@ export function createStage(
   canvas.addEventListener("pointerup", onPointerEnd);
   canvas.addEventListener("pointercancel", onPointerEnd);
 
+  let turn: {
+    start: number;
+    recorder: FrameRecorder;
+    onProgress: (progress: number) => void;
+    resolve: (video: Blob | null) => void;
+  } | null = null;
+  const recordTurn: Stage["recordTurn"] = (backdrop, onProgress) =>
+    new Promise((resolve) => {
+      const recorder = solid && !turn ? startRecording(canvas, backdrop) : null;
+      if (!recorder) {
+        resolve(null);
+        return;
+      }
+      pointers.clear();
+      reaction = null;
+      turn = { start: performance.now(), recorder, onProgress, resolve };
+    });
+
   let previous = performance.now();
   let frames = 0;
   let windowStart = previous;
   renderer.setAnimationLoop((now) => {
     const delta = (now - previous) / 1000;
     previous = now;
-    if (pointers.size === 0) pivot.rotation.y += AUTO_SPIN * delta;
+    let turnProgress = 0;
+    if (turn) {
+      // One steady turn, facing front at both ends so the video loops cleanly.
+      turnProgress = Math.min(1, (now - turn.start) / (TURN_SECONDS * 1000));
+      pivot.rotation.set(0, turnProgress * Math.PI * 2, 0);
+    } else if (pointers.size === 0) {
+      pivot.rotation.y += AUTO_SPIN * delta;
+    }
     pivot.position.y = FLOAT_HEIGHT + Math.sin(now / 700) * 0.08;
     rim.rotation.z += 0.25 * delta;
     for (let k = 0; k < SPARKLE_COUNT; k++) {
@@ -333,6 +376,17 @@ export function createStage(
     if (!poseReaction(actor, reaction, now)) reaction = null;
 
     renderer.render(scene, camera);
+    if (turn) {
+      turn.recorder.addFrame();
+      turn.onProgress(turnProgress);
+      if (turnProgress >= 1) {
+        const finished = turn;
+        turn = null;
+        finished.recorder
+          .finish()
+          .then(finished.resolve, () => finished.resolve(null));
+      }
+    }
 
     frames += 1;
     if (now - windowStart >= 1000) {
@@ -345,8 +399,11 @@ export function createStage(
   return {
     setSolid,
     capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
+    recordTurn,
     dispose: () => {
       renderer.setAnimationLoop(null);
+      turn?.resolve(null);
+      turn = null;
       observer.disconnect();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);

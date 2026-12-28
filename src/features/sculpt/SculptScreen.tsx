@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import { createStage, type Stage } from "../../engine/stage/stage";
-import { savePhoto } from "../../platform/photos";
+import { savePhoto, saveVideo } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
 import {
   BigButton,
@@ -58,6 +58,11 @@ export function SculptScreen({
   const [photo, setPhoto] = useState<"idle" | "busy" | "saved" | "failed">(
     "idle",
   );
+  const [movie, setMovie] = useState<"idle" | "busy" | "saved" | "failed">(
+    "idle",
+  );
+  // Moves every frame while recording, so it is driven directly instead of through state.
+  const progressRef = useRef<HTMLSpanElement>(null);
   const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
 
   useEffect(() => {
@@ -112,14 +117,36 @@ export function SculptScreen({
     window.setTimeout(() => setPhoto("idle"), 2500);
   };
 
+  const handleMovie = async () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    setMovie("busy");
+    const video = await stage.recordTurn(PHOTO_BACKDROP, (progress) => {
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${progress})`;
+      }
+    });
+    const saved = video ? await saveVideo(video) : false;
+    if (saved) playSound("save");
+    setMovie(saved ? "saved" : "failed");
+    window.setTimeout(() => setMovie("idle"), 2500);
+  };
+
+  const busy = saving === "busy" || photo === "busy" || movie === "busy";
   const hint =
     saving === "failed"
       ? "いれられなかったよ もういちど おしてね"
-      : photo === "saved"
-        ? "しゃしんに いれたよ"
-        : photo === "failed"
-          ? "しゃしんに いれられなかったよ"
-          : "ゆびで くるくる まわせるよ";
+      : movie === "busy"
+        ? "どうがを とっているよ"
+        : movie === "saved"
+          ? "どうがを しゃしんに いれたよ"
+          : movie === "failed"
+            ? "どうがを いれられなかったよ"
+            : photo === "saved"
+              ? "しゃしんに いれたよ"
+              : photo === "failed"
+                ? "しゃしんに いれられなかったよ"
+                : "ゆびで くるくる まわせるよ";
 
   return (
     <Screen variant="scene">
@@ -132,8 +159,14 @@ export function SculptScreen({
           <IconButton
             icon="photo"
             label="しゃしんを とる"
-            disabled={photo === "busy"}
+            disabled={busy}
             onPress={handlePhoto}
+          />
+          <IconButton
+            icon="movie"
+            label="まわる どうがを とる"
+            disabled={busy}
+            onPress={handleMovie}
           />
           <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
           <IconButton
@@ -144,6 +177,11 @@ export function SculptScreen({
         </Group>
       </TopBar>
       <div className={styles.spacer}>
+        {movie === "busy" ? (
+          <span className={styles.progress}>
+            <span ref={progressRef} />
+          </span>
+        ) : null}
         <Hint>{hint}</Hint>
       </div>
       <div className={styles.shapePick}>
@@ -157,6 +195,7 @@ export function SculptScreen({
                 : styles.shape
             }
             aria-pressed={each.id === shape}
+            disabled={busy}
             onClick={() => handleShape(each.id)}
           >
             <span className={each.mark} />
@@ -167,7 +206,7 @@ export function SculptScreen({
       <BigButton
         icon="gallery"
         label="さくひんばこに いれる"
-        disabled={saving === "busy"}
+        disabled={busy}
         onPress={handleSave}
       />
     </Screen>
