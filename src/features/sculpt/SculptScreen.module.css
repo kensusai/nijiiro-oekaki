@@ -107,3 +107,32 @@
   background: #ff9a3c;
   box-shadow: 4px 4px 0 #c9591a;
 }
+
+/* A phone on its side: small controls, gathered in the middle instead of spanning the screen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bottom {
+    align-self: center;
+    width: min(100%, 560px);
+    gap: 8px;
+  }
+
+  .shapePick {
+    gap: 6px;
+  }
+
+  .shape {
+    min-height: 46px;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .balloonMark {
+    width: 22px;
+    height: 22px;
+  }
+
+  .cookieMark {
+    width: 22px;
+    height: 19px;
+  }
+}

@@ -228,3 +228,33 @@
 .count .countOn {
   background: #7c6cff;
 }
+
+/* A phone on its side: a smaller tray, gathered in the middle, leaves the floor more room. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tray {
+    align-self: center;
+    width: min(100%, 520px);
+    padding: 6px;
+    border-radius: 20px;
+  }
+
+  .item {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+
+  .itemPlaced {
+    outline-width: 3px;
+  }
+
+  .count {
+    grid-template-columns: repeat(4, 6px);
+    gap: 4px;
+  }
+
+  .count i {
+    width: 6px;
+    height: 6px;
+  }
+}

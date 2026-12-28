@@ -143,3 +143,37 @@
     width: 28px;
   }
 }
+
+/* A phone on its side: see the matching block in ui.module.css. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stampSlot {
+    height: 46px;
+  }
+
+  .stampRow {
+    padding: 3px;
+  }
+
+  .stamp {
+    min-height: 38px;
+  }
+
+  .paletteRow {
+    gap: 6px;
+  }
+
+  .palette {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+
+  .sizePick {
+    height: 40px;
+    padding: 0 4px;
+  }
+
+  .sizeButton {
+    width: 26px;
+    height: 38px;
+  }
+}

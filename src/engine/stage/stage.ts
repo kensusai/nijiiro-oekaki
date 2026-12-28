@@ -80,6 +80,8 @@ const CAMERA_DISTANCE = 6;
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 2;
 const FLOAT_HEIGHT = 0.6;
+/** How far below the solid the camera aims on a wide screen, in world units. */
+const WIDE_AIM_DROP = 0.55;
 const FLOOR_Y = -0.9;
 /** Seconds the solid takes to pop in after it is set. */
 const POP_SECONDS = 0.45;
@@ -256,6 +258,12 @@ export function createStage(
     camera.aspect = width / height;
     // Pull the camera back on narrow (portrait) screens so the solid stays in frame.
     camera.position.z = CAMERA_DISTANCE / Math.min(1, camera.aspect * 1.5);
+    // On a wide, short screen the controls sit under the solid; aim lower so it shows higher up.
+    camera.lookAt(
+      0,
+      camera.aspect > 1.3 ? FLOAT_HEIGHT - WIDE_AIM_DROP : FLOAT_HEIGHT,
+      0,
+    );
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
