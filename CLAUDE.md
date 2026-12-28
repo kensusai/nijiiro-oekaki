@@ -26,6 +26,7 @@
 
 ## ディレクトリ構成
 
+- `android/` — Capacitor が作る Android のプロジェクト(`npm run android:sync` で Web の成果物を反映する)
 - `src/` — アプリのコード。中の構成と依存方向は `docs/architecture.md`
 - `tests/` — リポジトリ全体の決まりのテスト
 - `design/mockups/` — デザインモック(B2案が仕様)。`design/reference/sample.html` は参考のサンプルで仕様ではない
