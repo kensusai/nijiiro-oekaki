@@ -182,3 +182,5 @@
 
 - 2026-12-28 M0-1: Vite + React + TypeScript + Vitest + Biome の土台を作成。サンプルを `design/reference/sample.html` へ移動。Node 24 を `mise.toml` で固定。検証: lint・typecheck・test(1件)・build が成功、ブラウザで表示を確認、`agent-ready update` 後に乖離なし。
 - 2026-12-28 M0-2: `tests/architecture.test.ts` で依存方向・`three`/`@capacitor/*` の置き場所・React を使わない層を検査。検証: 違反する import を4種類書くとテストが失敗し、消すと成功。
+- 2026-12-28 (中断: M0-3 — Capacitor 9 と Android を追加し、デバッグ版のビルドに成功。Android エミュレータ(Android 16)で起動を確認。手順を `docs/deployment.md` に記載。Pixel が Mac に接続されておらず、実機での起動確認ができないためチェックは付けない。再開条件: Pixel の USB デバッグを有効にして接続)
+- 2026-12-28 (中断: M0-4 — 未着手。Xcode 27.3 の使用許諾に同意していないため `xcodebuild` と `simctl` が動かない。再開条件: オーナーが `sudo DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -license` を実行)
