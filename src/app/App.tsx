@@ -30,6 +30,8 @@ export function App() {
   const [store] = useState(() => createArtworkStore(createFileStore()));
   const [screen, setScreen] = useState<ScreenName>("draw");
   const [works, setWorks] = useState<GalleryWorks>({ status: "loading" });
+  // Where the back button of the plaza leads.
+  const [playFrom, setPlayFrom] = useState<ScreenName>("gallery");
   const paperRef = useRef<PaperHandle | null>(null);
   // Changes on every stroke; kept in a ref so drawing never re-renders the app.
   const currentRef = useRef<Current>(BLANK);
@@ -155,6 +157,12 @@ export function App() {
     void refreshWorks();
   };
 
+  const openPlay = (from: ScreenName) => {
+    setPlayFrom(from);
+    setScreen("play");
+    void refreshWorks();
+  };
+
   const handleSave = async () => {
     const saved = await saveCurrent();
     if (saved) openGallery();
@@ -205,6 +213,7 @@ export function App() {
           }}
           onBack={() => setScreen("draw")}
           onOpenGallery={openGallery}
+          onOpenPlay={() => openPlay("sculpt")}
           onSave={handleSave}
         />
       ) : null}
@@ -216,11 +225,22 @@ export function App() {
           onOpen={(id) => void switchPaper({ id })}
           onDelete={(id) => void handleDelete(id)}
           onRetry={() => void refreshWorks()}
-          onOpenPlay={() => setScreen("play")}
+          onOpenPlay={() => openPlay("gallery")}
         />
       ) : null}
       {screen === "play" ? (
-        <PlayScreen onBack={() => setScreen("gallery")} />
+        <PlayScreen
+          works={works.status === "ready" ? works.works : []}
+          loadPlaza={store.loadPlaza}
+          savePlaza={store.savePlaza}
+          loadPaper={async (id) => {
+            const loaded = await store.loadPaper(id);
+            return loaded
+              ? { shape: loaded.meta.shape, paper: loaded.paper }
+              : null;
+          }}
+          onBack={() => setScreen(playFrom)}
+        />
       ) : null}
     </>
   );

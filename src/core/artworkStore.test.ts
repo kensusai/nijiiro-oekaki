@@ -80,3 +80,22 @@ test("the draft round-trips and can be forgotten", async () => {
   await files.write("draft.json", "oops");
   expect(await store.loadDraft()).toBeNull();
 });
+
+test("the plaza is stored, and a deleted work leaves it", async () => {
+  const { store } = setup();
+  const first = await store.save(work("a"));
+  const second = await store.save(work("b"));
+  expect(await store.loadPlaza()).toEqual({ pieces: [] });
+
+  await store.savePlaza({
+    pieces: [
+      { artworkId: first.id, u: -0.5, v: 0.2 },
+      { artworkId: second.id, u: 0.5, v: 0.8 },
+    ],
+  });
+  await store.remove(first.id);
+
+  expect(await store.loadPlaza()).toEqual({
+    pieces: [{ artworkId: second.id, u: 0.5, v: 0.8 }],
+  });
+});

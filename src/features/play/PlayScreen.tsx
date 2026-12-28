@@ -1,18 +1,210 @@
-import { Group, IconButton, Screen, TopBar } from "../../ui/controls";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ArtworkSummary } from "../../core/artworkStore";
+import {
+  EMPTY_PLAZA,
+  isFull,
+  isPlaced,
+  movePiece,
+  PLAZA_CAPACITY,
+  type Plaza,
+  type PlazaPiece,
+  placePiece,
+  removePiece,
+} from "../../core/plaza";
+import { buildSolid, type SolidShape } from "../../core/solid/solid";
+import {
+  createPlazaStage,
+  type PlazaStage,
+} from "../../engine/stage/plazaStage";
+import { Group, Hint, IconButton, Screen, TopBar } from "../../ui/controls";
+import styles from "./PlayScreen.module.css";
 
 type PlayScreenProps = {
+  /** The saved works, offered in the tray. */
+  works: ArtworkSummary[];
+  loadPlaza: () => Promise<Plaza>;
+  savePlaza: (plaza: Plaza) => Promise<void>;
+  /** @returns a work's drawing as an image data URL, or null when the work is gone. */
+  loadPaper: (
+    id: string,
+  ) => Promise<{ shape: SolidShape; paper: string } | null>;
   onBack: () => void;
 };
 
-/** The plaza where several solids are placed. Arrives in plan phase 5. */
-export function PlayScreen({ onBack }: PlayScreenProps) {
+const SLOTS = Array.from({ length: PLAZA_CAPACITY }, (_, slot) => slot);
+
+/** Decodes a stored drawing onto a canvas the solid builder can read. */
+async function toCanvas(dataUrl: string): Promise<HTMLCanvasElement> {
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext("2d", { willReadFrequently: true })?.drawImage(image, 0, 0);
+  return canvas;
+}
+
+/** The plaza: works taken out of the gallery stand together and can be moved around. */
+export function PlayScreen({
+  works,
+  loadPlaza,
+  savePlaza,
+  loadPaper,
+  onBack,
+}: PlayScreenProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<PlazaStage | null>(null);
+  // The plaza as the handlers see it; `plaza` state only drives what the tray shows.
+  const plazaRef = useRef<Plaza>(EMPTY_PLAZA);
+  const [plaza, setPlaza] = useState<Plaza>(EMPTY_PLAZA);
+  const [ready, setReady] = useState(false);
+  // The props are read through a ref so the stage is set up once, not on every render.
+  const io = useRef({ loadPlaza, savePlaza, loadPaper });
+  io.current = { loadPlaza, savePlaza, loadPaper };
+
+  const commit = useCallback((next: Plaza) => {
+    plazaRef.current = next;
+    setPlaza(next);
+    // A failed save only loses the layout, never a drawing; the next change tries again.
+    io.current.savePlaza(next).catch(() => {});
+  }, []);
+
+  /** Builds a work's solid and stands it in the stage. @returns false when the work is unusable. */
+  const show = useCallback(async (piece: PlazaPiece): Promise<boolean> => {
+    const loaded = await io.current.loadPaper(piece.artworkId);
+    if (!loaded) return false;
+    const paper = await toCanvas(loaded.paper);
+    const pixels = paper
+      .getContext("2d")
+      ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
+    const mesh = pixels
+      ? buildSolid(pixels.data, paper.width, loaded.shape)
+      : null;
+    // The child may have put it away, or left the screen, while it was loading.
+    if (!mesh || !isPlaced(plazaRef.current, piece.artworkId)) return false;
+    stageRef.current?.addPiece({
+      id: piece.artworkId,
+      mesh,
+      paper,
+      finish: loaded.shape === "cookie" ? "baked" : "glossy",
+      u: piece.u,
+      v: piece.v,
+    });
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let active = true;
+    const stage = createPlazaStage(canvas, {
+      onPieceMoved: (id, u, v) => commit(movePiece(plazaRef.current, id, u, v)),
+    });
+    stageRef.current = stage;
+
+    void (async () => {
+      let stored = EMPTY_PLAZA;
+      try {
+        stored = await io.current.loadPlaza();
+      } catch {
+        // An unreadable layout starts as an empty plaza.
+      }
+      if (!active) return;
+      plazaRef.current = stored;
+      setPlaza(stored);
+      setReady(true);
+      // One at a time, so the solids pop in one after another instead of freezing the screen.
+      for (const piece of stored.pieces) {
+        if (!active) return;
+        const shown = await show(piece).catch(() => false);
+        if (active && !shown && isPlaced(plazaRef.current, piece.artworkId)) {
+          commit(removePiece(plazaRef.current, piece.artworkId));
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+      plazaRef.current = EMPTY_PLAZA;
+      stage.dispose();
+      stageRef.current = null;
+    };
+  }, [commit, show]);
+
+  const toggle = (id: string) => {
+    const current = plazaRef.current;
+    if (isPlaced(current, id)) {
+      stageRef.current?.removePiece(id);
+      commit(removePiece(current, id));
+      return;
+    }
+    const next = placePiece(current, id);
+    const piece = next.pieces.find((each) => each.artworkId === id);
+    if (!piece) return;
+    commit(next);
+    show(piece)
+      .catch(() => false)
+      .then((shown) => {
+        if (!shown && isPlaced(plazaRef.current, id)) {
+          commit(removePiece(plazaRef.current, id));
+        }
+      });
+  };
+
+  const full = isFull(plaza);
+  const hint =
+    works.length === 0
+      ? "さくひんばこに えを いれると あそべるよ"
+      : plaza.pieces.length === 0
+        ? "したの えを おすと でてくるよ"
+        : "ゆびで つかんで うごかせるよ";
+
   return (
     <Screen variant="scene">
+      <canvas ref={canvasRef} className={styles.stage} />
       <TopBar>
         <Group>
           <IconButton icon="back" label="もどる" onPress={onBack} />
         </Group>
+        <h1 className={styles.title}>ひろば</h1>
+        <span className={styles.titleBalance} />
       </TopBar>
+      <div className={styles.spacer}>{ready ? <Hint>{hint}</Hint> : null}</div>
+      <div className={styles.tray}>
+        <div className={styles.items}>
+          {works.map((work) => {
+            const placed = isPlaced(plaza, work.id);
+            return (
+              <button
+                key={work.id}
+                type="button"
+                className={
+                  placed ? `${styles.item} ${styles.itemPlaced}` : styles.item
+                }
+                aria-pressed={placed}
+                aria-label={placed ? "ひろばから しまう" : "ひろばに だす"}
+                disabled={!ready || (full && !placed)}
+                onClick={() => toggle(work.id)}
+              >
+                <img src={work.thumbnail} alt="" />
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className={styles.count}
+          role="img"
+          aria-label={`${plaza.pieces.length} / ${PLAZA_CAPACITY}`}
+        >
+          {SLOTS.map((slot) => (
+            <i
+              key={slot}
+              className={slot < plaza.pieces.length ? styles.countOn : ""}
+            />
+          ))}
+        </div>
+      </div>
     </Screen>
   );
 }

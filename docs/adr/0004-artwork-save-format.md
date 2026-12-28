@@ -11,9 +11,11 @@ works/<作品ID>/meta.json   … { version, id, createdAt, updatedAt, shape }
 works/<作品ID>/paper.txt   … 絵(1024×1024 の PNG を data URL の文字列にしたもの)
 works/<作品ID>/thumb.txt   … 一覧用の小さい絵(同じく data URL)
 draft.json                 … 描きかけ { version, artworkId, shape, paper }
+plaza.json                 … ひろば { version, pieces: [{ artworkId, u, v }] }
 ```
 
 - `meta.json` を最後に書く。`meta.json` が無い・読めないフォルダは一覧に出さない(書きかけで止まった作品を見せないため)。
+- ひろばの位置 `u`(左 -1 〜 右 1)と `v`(手前 0 〜 奥 1)は、床に対する割合で持つ。画面の向きや大きさが変わっても並びが保たれる。決まりは `src/core/plaza.ts`。
 - `version` は 1。形を変えるときは番号を上げ、古い番号の読み方を残す。
 - 保存の決まりは `src/core/artworkStore.ts` に置き、ファイルの読み書きは `src/platform/fileStore.ts` の窓口を通す。開発時のブラウザとテストでは、同じ窓口の別の実装を使う。
 ## 検討した代替案(採用しなかった案と理由)

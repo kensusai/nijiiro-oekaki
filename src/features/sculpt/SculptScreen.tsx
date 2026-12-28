@@ -28,6 +28,7 @@ type SculptScreenProps = {
   onShapeChange: (shape: SolidShape) => void;
   onBack: () => void;
   onOpenGallery: () => void;
+  onOpenPlay: () => void;
   /** Saves the work to the gallery. Resolves to false when saving failed. */
   onSave: () => Promise<boolean>;
 };
@@ -39,6 +40,7 @@ export function SculptScreen({
   onShapeChange,
   onBack,
   onOpenGallery,
+  onOpenPlay,
   onSave,
 }: SculptScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -92,6 +94,7 @@ export function SculptScreen({
           <IconButton icon="back" label="もどる" onPress={onBack} />
         </Group>
         <Group>
+          <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
           <IconButton
             icon="gallery"
             label="さくひんばこ"

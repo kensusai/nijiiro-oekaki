@@ -1,3 +1,10 @@
+import {
+  keepExisting,
+  type Plaza,
+  parsePlaza,
+  removePiece,
+  serializePlaza,
+} from "./plaza";
 import type { SolidShape } from "./solid/solid";
 import { SAVE_FORMAT_VERSION } from "./version";
 
@@ -51,6 +58,9 @@ export type ArtworkStore = {
   loadDraft: () => Promise<Draft | null>;
   /** Pass null to forget the draft. */
   saveDraft: (draft: Draft | null) => Promise<void>;
+  /** The plaza, without solids whose work has been deleted. */
+  loadPlaza: () => Promise<Plaza>;
+  savePlaza: (plaza: Plaza) => Promise<void>;
 };
 
 type Clock = { now: () => number; newId: () => string };
@@ -63,6 +73,7 @@ const defaultClock: Clock = {
 
 const WORKS = "works";
 const DRAFT = "draft.json";
+const PLAZA = "plaza.json";
 
 function isShape(value: unknown): value is SolidShape {
   return value === "balloon" || value === "cookie";
@@ -169,7 +180,15 @@ export function createArtworkStore(
       return meta;
     },
 
-    remove: (id) => files.remove(folder(id)),
+    remove: async (id) => {
+      await files.remove(folder(id));
+      // A deleted work must not keep standing in the plaza.
+      const plaza = parsePlaza(await files.read(PLAZA));
+      const without = removePiece(plaza, id);
+      if (without.pieces.length !== plaza.pieces.length) {
+        await files.write(PLAZA, serializePlaza(without));
+      }
+    },
 
     loadDraft: async () => parseDraft(await files.read(DRAFT)),
 
@@ -183,6 +202,14 @@ export function createArtworkStore(
         JSON.stringify({ version: SAVE_FORMAT_VERSION, ...draft }),
       );
     },
+
+    loadPlaza: async () =>
+      keepExisting(
+        parsePlaza(await files.read(PLAZA)),
+        await files.list(WORKS),
+      ),
+
+    savePlaza: (plaza) => files.write(PLAZA, serializePlaza(plaza)),
   };
 }
 
