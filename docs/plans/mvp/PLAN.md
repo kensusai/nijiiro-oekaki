@@ -16,7 +16,7 @@
   - 手順: 直下の `index.html` を `design/reference/sample.html` に移す。Node 24 を `mise.toml` で固定。Vite + React + TypeScript(strict)、Vitest、Biome を入れ、`dev`・`build`・`test`・`lint`・`typecheck` の npm スクリプトを用意する。`src/` に `docs/architecture.md` のディレクトリを作る。
   - 検証: 4つのスクリプトが通る。`npm run dev` でブラウザに空の画面が出る。`agent-ready check` → 乖離があれば `agent-ready update`。
   - 完了条件: 以降のタスクが共通の検証を実行できる。
-- [ ] M0-2: 依存方向の決まりを機械で検査する
+- [x] M0-2: 依存方向の決まりを機械で検査する
   - 対象ファイル: `biome.json` または `tests/architecture.test.ts`
   - 手順: `docs/architecture.md` の禁止事項(`core` からの import、`three` は `engine/stage` だけ、`@capacitor/*` は `platform` だけ、機能どうしの import)を lint かテストで落とす。
   - 検証: わざと違反する import を書くと落ち、消すと通る。
@@ -181,3 +181,4 @@
 ## 進捗ログ
 
 - 2026-12-28 M0-1: Vite + React + TypeScript + Vitest + Biome の土台を作成。サンプルを `design/reference/sample.html` へ移動。Node 24 を `mise.toml` で固定。検証: lint・typecheck・test(1件)・build が成功、ブラウザで表示を確認、`agent-ready update` 後に乖離なし。
+- 2026-12-28 M0-2: `tests/architecture.test.ts` で依存方向・`three`/`@capacitor/*` の置き場所・React を使わない層を検査。検証: 違反する import を4種類書くとテストが失敗し、消すと成功。
