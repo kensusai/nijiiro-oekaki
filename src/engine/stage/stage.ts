@@ -15,11 +15,13 @@ import {
   PerspectiveCamera,
   Points,
   PointsMaterial,
+  Raycaster,
   RepeatWrapping,
   RingGeometry,
   Scene,
   ShadowMaterial,
   SRGBColorSpace,
+  Vector2,
   WebGLRenderer,
 } from "three";
 import type { SolidMesh } from "../../core/solid/solid";
@@ -27,6 +29,8 @@ import type { SolidMesh } from "../../core/solid/solid";
 export type StageOptions = {
   /** Called about once per second with the measured frames per second. */
   onFps?: (fps: number) => void;
+  /** Called when the child taps the solid and it starts to react. */
+  onSolidTap?: () => void;
 };
 
 /** "glossy" looks like a shiny balloon; "baked" looks like a biscuit with the drawing as icing. */
@@ -57,6 +61,15 @@ const FLOAT_HEIGHT = 0.6;
 const FLOOR_Y = -0.9;
 /** Seconds the solid takes to pop in after it is set. */
 const POP_SECONDS = 0.45;
+/** A touch shorter and steadier than this is a tap, not a drag. */
+const TAP_MAX_MS = 280;
+const TAP_MAX_MOVE = 12;
+/** What a tapped solid can do, and for how long (seconds). */
+const REACTIONS = [
+  { kind: "hop", seconds: 0.55 },
+  { kind: "wobble", seconds: 0.75 },
+  { kind: "spin", seconds: 0.65 },
+] as const;
 const PEDESTAL_RADIUS = 2.1;
 const SPARKLE_COUNT = 70;
 const SPARKLE_RADIUS = 4.5;
@@ -199,6 +212,9 @@ export function createStage(
   const pivot = new Group();
   pivot.position.y = FLOAT_HEIGHT;
   scene.add(pivot);
+  // Tap reactions move this inner group, so they never fight the finger's rotation of `pivot`.
+  const actor = new Group();
+  pivot.add(actor);
 
   let solid: Mesh<BufferGeometry, MeshPhysicalMaterial[]> | null = null;
   let zoom = 1;
@@ -206,7 +222,7 @@ export function createStage(
 
   const disposeSolid = () => {
     if (!solid) return;
-    pivot.remove(solid);
+    actor.remove(solid);
     solid.geometry.dispose();
     for (const material of solid.material) {
       material.map?.dispose();
@@ -294,7 +310,7 @@ export function createStage(
 
     solid = new Mesh(geometry, [front, back]);
     solid.castShadow = true;
-    pivot.add(solid);
+    actor.add(solid);
     pivot.rotation.set(0, 0, 0);
     popStart = performance.now();
   };
@@ -319,7 +335,39 @@ export function createStage(
     const [a, b] = [...pointers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
+  const raycaster = new Raycaster();
+  const pointerNdc = new Vector2();
+  let press: { x: number; y: number; at: number } | null = null;
+  let reaction: {
+    kind: (typeof REACTIONS)[number]["kind"];
+    seconds: number;
+    start: number;
+  } | null = null;
+  let reactionCount = 0;
+
+  const tapAt = (clientX: number, clientY: number) => {
+    if (!solid || reaction) return;
+    const rect = canvas.getBoundingClientRect();
+    pointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointerNdc, camera);
+    if (raycaster.intersectObject(solid).length === 0) return;
+    // Cycle through the reactions so every tap feels different but none is skipped.
+    const next = REACTIONS[
+      reactionCount % REACTIONS.length
+    ] as (typeof REACTIONS)[number];
+    reactionCount += 1;
+    reaction = { ...next, start: performance.now() };
+    options.onSolidTap?.();
+  };
+
   const onPointerDown = (event: PointerEvent) => {
+    press =
+      pointers.size === 0
+        ? { x: event.clientX, y: event.clientY, at: performance.now() }
+        : null;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture(event.pointerId);
   };
@@ -340,6 +388,14 @@ export function createStage(
   };
   const onPointerEnd = (event: PointerEvent) => {
     pointers.delete(event.pointerId);
+    if (!press || event.type !== "pointerup") {
+      press = null;
+      return;
+    }
+    const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    const quick = performance.now() - press.at <= TAP_MAX_MS;
+    press = null;
+    if (quick && moved <= TAP_MAX_MOVE) tapAt(event.clientX, event.clientY);
   };
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -367,6 +423,30 @@ export function createStage(
     const t = Math.min(1, (now - popStart) / (POP_SECONDS * 1000));
     const pop = 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
     pivot.scale.setScalar(zoom * Math.max(0.01, pop));
+
+    actor.position.set(0, 0, 0);
+    actor.rotation.set(0, 0, 0);
+    actor.scale.setScalar(1);
+    if (reaction) {
+      const p = (now - reaction.start) / (reaction.seconds * 1000);
+      if (p >= 1) {
+        reaction = null;
+      } else if (reaction.kind === "hop") {
+        // Up and down once, squashing a little at take-off and landing.
+        const lift = Math.sin(Math.PI * p);
+        actor.position.y = lift * 0.75;
+        actor.scale.set(
+          1 - 0.12 * (1 - lift),
+          1 + 0.16 * (1 - lift) * Math.sin(Math.PI * p * 2),
+          1,
+        );
+      } else if (reaction.kind === "wobble") {
+        actor.rotation.z = Math.sin(p * Math.PI * 6) * 0.38 * (1 - p);
+      } else {
+        const eased = 1 - (1 - p) ** 3;
+        actor.rotation.y = eased * Math.PI * 2;
+      }
+    }
 
     renderer.render(scene, camera);
 
