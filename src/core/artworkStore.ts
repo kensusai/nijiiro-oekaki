@@ -1,3 +1,4 @@
+import { isModelId, type ModelId } from "./models/modelIds";
 import {
   keepExisting,
   type Plaza,
@@ -7,7 +8,8 @@ import {
 } from "./plaza";
 import { parseSettings, type Settings, serializeSettings } from "./settings";
 import type { SolidShape } from "./solid/solid";
-import { SAVE_FORMAT_VERSION } from "./version";
+import { parseStrokes, type SpaceStroke } from "./space/strokes";
+import { ARTWORK_FORMAT_VERSION } from "./version";
 
 /**
  * Text files in the app's private storage. Implemented per platform in src/platform.
@@ -24,35 +26,47 @@ export type FileStore = {
   list: (folder: string) => Promise<string[]>;
 };
 
-export type ArtworkMeta = {
-  id: string;
-  createdAt: number;
-  updatedAt: number;
-  shape: SolidShape;
-};
+type Stamp = { id: string; createdAt: number; updatedAt: number };
+
+/**
+ * What a work is made of. A drawing becomes a solid of the chosen shape; a colouring is a
+ * ready-made solid with a painted skin; a space work is a set of lines in 3D.
+ * `paper` and `paint` are image data URLs.
+ */
+export type ArtworkContent =
+  | { kind: "drawing"; shape: SolidShape; paper: string }
+  | { kind: "coloring"; model: ModelId; paint: string }
+  | { kind: "space"; strokes: SpaceStroke[] };
+
+export type ArtworkKind = ArtworkContent["kind"];
+
+export type ArtworkMeta = Stamp &
+  (
+    | { kind: "drawing"; shape: SolidShape }
+    | { kind: "coloring"; model: ModelId }
+    | { kind: "space" }
+  );
 
 /** What the gallery shows for one saved work. `thumbnail` is an image data URL. */
 export type ArtworkSummary = ArtworkMeta & { thumbnail: string };
 
-/** A drawing in progress. `paper` is an image data URL; `artworkId` is set when editing a saved work. */
+/** A work in progress. `artworkId` is set when editing a saved work. */
 export type Draft = {
   artworkId: string | null;
-  shape: SolidShape;
-  paper: string;
+  content: ArtworkContent;
 };
 
 export type ArtworkStore = {
-  /** Saved works, most recently changed first. */
+  /** Saved works, most recently changed first. Works of a kind this version does not know are left out. */
   list: () => Promise<ArtworkSummary[]>;
-  /** @returns the work's drawing as an image data URL, or null when the work is gone. */
-  loadPaper: (
+  /** @returns the work with its content, or null when the work is gone or unreadable. */
+  load: (
     id: string,
-  ) => Promise<{ meta: ArtworkMeta; paper: string } | null>;
-  /** Saves a new work, or replaces the drawing of an existing one when `id` is given. */
+  ) => Promise<{ meta: ArtworkMeta; content: ArtworkContent } | null>;
+  /** Saves a new work, or replaces the content of an existing one when `id` is given. */
   save: (work: {
     id: string | null;
-    shape: SolidShape;
-    paper: string;
+    content: ArtworkContent;
     thumbnail: string;
   }) => Promise<ArtworkMeta>;
   remove: (id: string) => Promise<void>;
@@ -83,54 +97,99 @@ function isShape(value: unknown): value is SolidShape {
   return value === "balloon" || value === "cookie";
 }
 
-/** Reads stored JSON defensively: anything unexpected is treated as "not there". */
-function parseMeta(text: string | null): ArtworkMeta | null {
-  if (text === null) return null;
+const asRecord = (text: string): Record<string, unknown> | null => {
   try {
     const data: unknown = JSON.parse(text);
-    if (typeof data !== "object" || data === null) return null;
-    const { version, id, createdAt, updatedAt, shape } = data as Record<
-      string,
-      unknown
-    >;
-    if (version !== SAVE_FORMAT_VERSION) return null;
-    if (
-      typeof id !== "string" ||
-      typeof createdAt !== "number" ||
-      typeof updatedAt !== "number"
-    ) {
-      return null;
-    }
-    if (!isShape(shape)) return null;
-    return { id, createdAt, updatedAt, shape };
+    return typeof data === "object" && data !== null
+      ? (data as Record<string, unknown>)
+      : null;
   } catch {
     return null;
+  }
+};
+
+/** Version 1 files have no kind: every work was a drawing then. */
+const kindOf = (data: Record<string, unknown>): unknown =>
+  data.version === 1
+    ? "drawing"
+    : data.version === ARTWORK_FORMAT_VERSION
+      ? data.kind
+      : null;
+
+/** Reads stored JSON defensively: anything unexpected is treated as "not there". */
+function parseMeta(text: string | null): ArtworkMeta | null {
+  const data = text === null ? null : asRecord(text);
+  if (!data) return null;
+  const { id, createdAt, updatedAt } = data;
+  if (
+    typeof id !== "string" ||
+    typeof createdAt !== "number" ||
+    typeof updatedAt !== "number"
+  ) {
+    return null;
+  }
+  const stamp = { id, createdAt, updatedAt };
+  switch (kindOf(data)) {
+    case "drawing":
+      return isShape(data.shape)
+        ? { ...stamp, kind: "drawing", shape: data.shape }
+        : null;
+    case "coloring":
+      return isModelId(data.model)
+        ? { ...stamp, kind: "coloring", model: data.model }
+        : null;
+    case "space":
+      return { ...stamp, kind: "space" };
+    default:
+      return null;
   }
 }
 
 function parseDraft(text: string | null): Draft | null {
-  if (text === null) return null;
-  try {
-    const data: unknown = JSON.parse(text);
-    if (typeof data !== "object" || data === null) return null;
-    const { version, artworkId, shape, paper } = data as Record<
-      string,
-      unknown
-    >;
-    if (
-      version !== SAVE_FORMAT_VERSION ||
-      typeof paper !== "string" ||
-      !isShape(shape)
-    )
-      return null;
-    if (artworkId !== null && typeof artworkId !== "string") return null;
-    return { artworkId, shape, paper };
-  } catch {
-    return null;
+  const data = text === null ? null : asRecord(text);
+  if (!data) return null;
+  const { artworkId } = data;
+  if (artworkId !== null && typeof artworkId !== "string") return null;
+  let content: ArtworkContent | null = null;
+  switch (kindOf(data)) {
+    case "drawing":
+      if (isShape(data.shape) && typeof data.paper === "string") {
+        content = { kind: "drawing", shape: data.shape, paper: data.paper };
+      }
+      break;
+    case "coloring":
+      if (isModelId(data.model) && typeof data.paint === "string") {
+        content = { kind: "coloring", model: data.model, paint: data.paint };
+      }
+      break;
+    case "space": {
+      const strokes = parseStrokes(data.strokes);
+      if (strokes) content = { kind: "space", strokes };
+      break;
+    }
   }
+  return content ? { artworkId, content } : null;
 }
 
-/** The save format is described in docs/adr/0004-artwork-save-format.md. */
+/** The part of the content that goes into meta.json; the rest is the body file. */
+const metaFields = (content: ArtworkContent) =>
+  content.kind === "drawing"
+    ? ({ kind: "drawing", shape: content.shape } as const)
+    : content.kind === "coloring"
+      ? ({ kind: "coloring", model: content.model } as const)
+      : ({ kind: "space" } as const);
+
+const bodyFile = (content: ArtworkContent): { name: string; text: string } =>
+  content.kind === "drawing"
+    ? { name: "paper.txt", text: content.paper }
+    : content.kind === "coloring"
+      ? { name: "paint.txt", text: content.paint }
+      : {
+          name: "strokes.json",
+          text: JSON.stringify({ strokes: content.strokes }),
+        };
+
+/** The save format is described in docs/adr/0004 and docs/adr/0010. */
 export function createArtworkStore(
   files: FileStore,
   clock: Clock = defaultClock,
@@ -159,27 +218,44 @@ export function createArtworkStore(
         .sort((a, b) => b.updatedAt - a.updatedAt);
     },
 
-    loadPaper: async (id) => {
+    load: async (id) => {
       const meta = await readMeta(id);
-      const paper = meta ? await files.read(`${folder(id)}/paper.txt`) : null;
-      return meta && paper !== null ? { meta, paper } : null;
+      if (!meta) return null;
+      if (meta.kind === "drawing") {
+        const paper = await files.read(`${folder(id)}/paper.txt`);
+        return paper === null
+          ? null
+          : { meta, content: { kind: "drawing", shape: meta.shape, paper } };
+      }
+      if (meta.kind === "coloring") {
+        const paint = await files.read(`${folder(id)}/paint.txt`);
+        return paint === null
+          ? null
+          : { meta, content: { kind: "coloring", model: meta.model, paint } };
+      }
+      const text = await files.read(`${folder(id)}/strokes.json`);
+      const strokes = parseStrokes(
+        text === null ? null : asRecord(text)?.strokes,
+      );
+      return strokes ? { meta, content: { kind: "space", strokes } } : null;
     },
 
-    save: async ({ id, shape, paper, thumbnail }) => {
+    save: async ({ id, content, thumbnail }) => {
       const existing = id === null ? null : await readMeta(id);
       const now = clock.now();
       const meta: ArtworkMeta = {
         id: existing?.id ?? clock.newId(),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
-        shape,
+        ...metaFields(content),
       };
-      await files.write(`${folder(meta.id)}/paper.txt`, paper);
+      const body = bodyFile(content);
+      await files.write(`${folder(meta.id)}/${body.name}`, body.text);
       await files.write(`${folder(meta.id)}/thumb.txt`, thumbnail);
       // Meta goes last: a work without it is ignored, so a half-written save never shows up.
       await files.write(
         `${folder(meta.id)}/meta.json`,
-        JSON.stringify({ version: SAVE_FORMAT_VERSION, ...meta }),
+        JSON.stringify({ version: ARTWORK_FORMAT_VERSION, ...meta }),
       );
       return meta;
     },
@@ -203,7 +279,11 @@ export function createArtworkStore(
       }
       await files.write(
         DRAFT,
-        JSON.stringify({ version: SAVE_FORMAT_VERSION, ...draft }),
+        JSON.stringify({
+          version: ARTWORK_FORMAT_VERSION,
+          artworkId: draft.artworkId,
+          ...draft.content,
+        }),
       );
     },
 
