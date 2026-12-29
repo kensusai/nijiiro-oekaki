@@ -9,7 +9,7 @@
 - Node 24(`mise.toml`)。mise のシェル連携が無い環境では、コマンドの前に `mise exec --` を付ける。
 - JDK 21、Android SDK(`~/Library/Android/sdk`。Platform 37 が要る。無ければ初回のビルドで Gradle が自動で入れる)。
 - Android Studio は不要。ビルドは Gradle のコマンドで行う。
-- アプリID: `app.nijiiro.oekaki`(仮。知人に配り始める前なら変えられる。配った後に変えると別のアプリ扱いになる)。
+- アプリID: `app.nijiiro.oekaki`(2026-12-29 にオーナーが確定。配ったあとに変えると別のアプリ扱いになるので、変えない)。
 
 ## Android(開発用)
 
@@ -81,11 +81,26 @@ Xcode 27 以上が要る(Capacitor 9 の条件)。この Mac の既定の Xcode 
 3. `npm run android:release`
 4. 出力: `android/app/build/outputs/apk/release/app-release.apk`(鍵の設定が無いと `app-release-unsigned.apk` になり、そのままでは端末に入らない)。
 
+### GitHub の Releases に置く
+
+配布用ファイルはリポジトリには入れず、GitHub の Releases に添付する。リポジトリは公開なので、誰でもダウンロードできる。
+
+1. 上の手順で `app-release.apk` を作る(main の内容で作る)。
+2. 中身に個人の情報や鍵が入っていないことを確かめる(初回に確認済み: 自分の名前・メールアドレス・Mac のフォルダ名・端末の番号・鍵やパスワードは含まれない。通信先も無い)。
+3. 版の番号でタグを付けて公開する:
+
+   ```
+   cp android/app/build/outputs/apk/release/app-release.apk /tmp/nijiiro-oekaki-<版>.apk
+   gh release create v<版> /tmp/nijiiro-oekaki-<版>.apk --target main --title "にじいろおえかき <版>" --notes "<変わったこと>"
+   ```
+
+公開したファイルを取り下げるには `gh release delete v<版>`(すでにダウンロードされたものは戻せない)。
+
 ### 相手の端末に入れてもらう
 
 対応は Android 8 以上。写真・動画の保存は Android 10 以上。
 
-1. `app-release.apk` を相手に渡す(ファイル共有、メッセージアプリ、USB など)。
+1. `app-release.apk` を相手に渡す(GitHub の Releases のリンク、ファイル共有、メッセージアプリ、USB など)。
 2. 相手は、端末でそのファイルを開く。「この提供元のアプリを許可」を求められたら、開くのに使ったアプリ(ファイルやブラウザなど)に対して許可する。
 3. 「インストール」を押す。Google Play プロテクトの確認が出たら、内容を読んで進める(ストアを通していないアプリには出ることがある)。
 
@@ -134,6 +149,8 @@ iOS の実機では未確認: 音(消音スイッチで止まるか)、指での
 - 2026-12-29: オーナーが、試し用の配布ビルドを Pixel で確認(描く・保存・音・写真と動画)。オーナーが作った鍵で `npm run android:release` が通り、署名された `app-release.apk` ができた。
 
 - 2026-12-29: 本番の鍵で署名した `app-release.apk` を、手順どおり Pixel に入れた(開発用を消してから)。
+
+- 2026-12-29: 版 1.0 を GitHub の Releases に公開。
 
 ## ロールバック
 
