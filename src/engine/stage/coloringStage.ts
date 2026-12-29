@@ -53,6 +53,10 @@ export type ColoringStage = {
   /** The skin as painted so far. Save it; do not draw on it. */
   getPaint: () => HTMLCanvasElement;
   capture: (backdrop: CaptureBackdrop) => string;
+  /** A small square picture of the model as it looks now, with a clear background. */
+  thumbnail: (size: number) => string;
+  /** Stops or restarts drawing frames; stop while the screen is hidden. */
+  setRunning: (running: boolean) => void;
   dispose: () => void;
 };
 
@@ -381,7 +385,7 @@ export function createColoringStage(
 
   let frames = 0;
   let windowStart = performance.now();
-  renderer.setAnimationLoop((now) => {
+  const frame = (now: number) => {
     pivot.scale.setScalar(zoom);
     pivot.position.y = Math.sin(now / 900) * 0.03;
     renderer.render(scene, camera);
@@ -391,7 +395,31 @@ export function createColoringStage(
       frames = 0;
       windowStart = now;
     }
-  });
+  };
+  renderer.setAnimationLoop(frame);
+
+  const thumbnail: ColoringStage["thumbnail"] = (size) => {
+    renderer.render(scene, camera);
+    const picture = document.createElement("canvas");
+    picture.width = size;
+    picture.height = size;
+    // The middle square of the view, where the model is.
+    const side = Math.min(canvas.width, canvas.height);
+    picture
+      .getContext("2d")
+      ?.drawImage(
+        canvas,
+        (canvas.width - side) / 2,
+        (canvas.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        size,
+        size,
+      );
+    return picture.toDataURL("image/png");
+  };
 
   return {
     setModel,
@@ -408,6 +436,8 @@ export function createColoringStage(
     redo: () => restore(history.redo()?.after),
     getPaint: () => paint,
     capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
+    thumbnail,
+    setRunning: (running) => renderer.setAnimationLoop(running ? frame : null),
     dispose: () => {
       renderer.setAnimationLoop(null);
       observer.disconnect();

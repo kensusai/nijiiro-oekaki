@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ballProfile, buildPart, profileLengths, TILE_MARGIN } from "./lathe";
-import { isModelId } from "./modelIds";
+import { isModelId, MODEL_IDS } from "./modelIds";
 import { availableModels } from "./models";
 
 describe("lathe", () => {
@@ -70,6 +70,27 @@ describe("lathe", () => {
 });
 
 describe("models", () => {
+  it("has a model for every id", () => {
+    expect(availableModels().map((model) => model.id)).toEqual([...MODEL_IDS]);
+  });
+
+  // Saved colourings depend on which part has which tile (docs/adr/0010). If this fails
+  // after a release, do not update the snapshot: add a new model id instead.
+  it("keeps every part on the tile it had", () => {
+    expect(
+      availableModels().map((model) => ({
+        id: model.id,
+        parts: model.parts.map((part) => [
+          part.id,
+          part.tile.x,
+          part.tile.y,
+          part.tile.width,
+          part.tile.height,
+        ]),
+      })),
+    ).toMatchSnapshot();
+  });
+
   for (const model of availableModels()) {
     it(`${model.id}: has a known id and uniquely named parts`, () => {
       expect(isModelId(model.id)).toBe(true);

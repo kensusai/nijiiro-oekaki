@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ArtworkContent, ArtworkSummary } from "../../core/artworkStore";
+import { findModel } from "../../core/models/models";
 import {
   EMPTY_PLAZA,
   isFull,
@@ -16,6 +17,7 @@ import {
 import {
   createPlazaStage,
   type PlazaStage,
+  type WorkSource,
 } from "../../engine/stage/plazaStage";
 import { savePhoto } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
@@ -102,15 +104,30 @@ export function PlayScreen({
   /** Builds a work's solid and stands it in the stage. @returns false when the work is unusable. */
   const show = useCallback(async (piece: PlazaPiece): Promise<boolean> => {
     const content = await io.current.loadWork(piece.artworkId);
-    // Colourings and space works join the plaza when their screens exist (docs/plans/v2).
-    if (content?.kind !== "drawing") return false;
-    const paper = await toCanvas(content.paper);
+    let source: WorkSource | null = null;
+    if (content?.kind === "drawing") {
+      source = {
+        kind: "drawing",
+        shape: content.shape,
+        paper: await toCanvas(content.paper),
+      };
+    } else if (content?.kind === "coloring") {
+      const model = findModel(content.model);
+      if (model) {
+        source = {
+          kind: "coloring",
+          model,
+          paint: await toCanvas(content.paint),
+        };
+      }
+    }
+    // Space works join the plaza when their screen exists (docs/plans/v2, phase 4).
     // The child may have put it away, or left the screen, while it was loading.
-    if (!isPlaced(plazaRef.current, piece.artworkId)) return false;
+    if (!source || !isPlaced(plazaRef.current, piece.artworkId)) return false;
     return (
       stageRef.current?.addPiece({
         id: piece.artworkId,
-        source: { kind: "drawing", shape: content.shape, paper },
+        source,
         u: piece.u,
         v: piece.v,
       }) ?? false
