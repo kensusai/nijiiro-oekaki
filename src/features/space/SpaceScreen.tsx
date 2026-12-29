@@ -175,7 +175,7 @@ export function SpaceScreen({
               : "まわして べつの むきから かいてみよう";
 
   return (
-    <Screen variant="scene">
+    <Screen variant="scene" layout="side">
       <canvas
         ref={canvasRef}
         className={styles.stage}

@@ -31,13 +31,14 @@
 .turn {
   composes: glass from "../../ui/ui.module.css";
   min-height: 60px;
-  padding: 0 16px;
+  padding: 0 14px;
   border-radius: var(--r-panel);
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
   background: var(--surface);
   transition: transform 0.12s ease;
 }
@@ -99,4 +100,15 @@
   font-weight: 800;
   text-align: center;
   background: rgba(255, 255, 255, 0.8);
+}
+
+/* Wider than tall: the 3D view takes the left side and the controls the right column. */
+@media (orientation: landscape) {
+  .stage {
+    position: static;
+    grid-column: 1;
+    grid-row: 1 / -1;
+    min-width: 0;
+    min-height: 0;
+  }
 }

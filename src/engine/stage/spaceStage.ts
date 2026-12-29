@@ -82,6 +82,8 @@ const TURN_EASE = 9;
 const UNDO_STEPS = 60;
 /** How far below the box's middle the camera sits on a tall screen, in the space's units. */
 const TALL_SCREEN_DROP = 0.75;
+/** Screens narrower than this (width over height) have the controls under the box. */
+const TALL_SCREEN = 0.8;
 
 /**
  * A box of empty space the child draws lines in. One finger draws on a see-through sheet
@@ -199,7 +201,7 @@ export function createSpaceStage(
     camera.position.z = CAMERA_DISTANCE / Math.min(1, camera.aspect * 1.25);
     // The controls cover the lower part of a tall screen: look from lower down, so the box
     // shows higher up. The view stays level, so the drawing sheet stays upright.
-    camera.position.y = camera.aspect < 1 ? -TALL_SCREEN_DROP : 0;
+    camera.position.y = camera.aspect < TALL_SCREEN ? -TALL_SCREEN_DROP : 0;
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);

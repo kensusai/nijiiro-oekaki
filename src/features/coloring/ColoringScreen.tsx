@@ -199,7 +199,7 @@ export function ColoringScreen({
   }, [sizeId]);
 
   return (
-    <Screen variant="scene">
+    <Screen variant="scene" layout="side">
       <canvas
         ref={canvasRef}
         className={styles.stage}
