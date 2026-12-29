@@ -23,8 +23,7 @@ OpenAI Codex をはじめ、`AGENTS.md` を読み取るAIコーディングエ�
 - 再利用可能なタスク手順書は `skills/` にあります。該当する SKILL.md があれば従ってください。
 - 作業中に気づいた範囲外の問題(別のバグ・重複・古いパターン)は、その場で直さず `docs/review-findings.md` に追記する(`skills/codebase-review/SKILL.md` の手順がこの一覧を読んで1件ずつ解消するため。形式は同スキルの「指摘一覧の形式」)。
 - 秘密情報はコミットしない(履歴に残ると取り消せない)。lockファイルは手で編集しない(パッケージマネージャが上書きする)。テストや Lint の失敗は無効化せず原因を直す(無効化すると問題が見えないまま残る)。
-- **このリポジトリを古いまま放置しない。** `docs/plans/modernize/PLAN.md` があればそれに従って最新化タスクを1つずつ消化する(手順: `skills/execute-plan/SKILL.md`)。無い場合、EOL間近のランタイムや大きく遅れた依存に気づいたら `agent-ready modernize` によるプラン生成を提案する。更新は必ず検証とセットで、メジャー更新は切り戻せる単位で行う。
-- **このリポジトリは agent-ready の管理下にある。** 作業の区切りで `agent-ready check` を実行し、乖離があれば `agent-ready update` で修復する。`agent-ready` コマンドが見つからない環境では実行しない(本ツールは npm 未公開 — リポジトリからの `npm link` 導入)。その場合 check / update はスキップし、その旨を報告する。生成ドキュメント・skills への気づき(誤り・曖昧・不足・あると良いスキル)は、`skills/feedback/SKILL.md` の形式で `docs/agent-ready-feedback.md` に記録する。スキルが無い技術に出会ったら、ローカルスキルを起案して new-skill として記録してよい。
+- **このリポジトリを古いまま放置しない。** `docs/plans/modernize/PLAN.md` があればそれに従って最新化タスクを1つずつ消化する(手順: `skills/execute-plan/SKILL.md`)。無い場合、EOL間近のランタイムや大きく遅れた依存に気づいたら 最新化のプランを作ることを提案する。更新は必ず検証とセットで、メジャー更新は切り戻せる単位で行う。
 
 ## 開発ワークフロー
 
