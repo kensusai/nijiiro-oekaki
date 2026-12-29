@@ -9,6 +9,13 @@
 
 通信はしません。作品は端末の中だけに保存されます。アカウント登録・広告・解析はありません。
 
+## 使ってみる(ブラウザ)
+
+https://kensusai.github.io/nijiiro-oekaki/ を、スマホやタブレットのブラウザで開きます。インストールは要りません。
+
+- ホーム画面に追加すると、アプリのように開けます(iPhone は Safari の共有 →「ホーム画面に追加」)。
+- 作品はブラウザの中に保存されます。ブラウザのデータを消したり、長く使わなかったりすると、消えることがあります。作品をしっかり残したいときは、下のアプリ版を使ってください。
+
 ## 使ってみる(Android)
 
 [Releases](https://github.com/kensusai/nijiiro-oekaki/releases/latest) から `nijiiro-oekaki-<版>.apk` を Android の端末でダウンロードして開きます。入れ方はそのページに書いてあります。Android 8 以上で動きます(写真と動画の保存は Android 10 以上)。
@@ -30,7 +37,7 @@ npm install
 npm run dev
 ```
 
-表示された URL(ふつうは http://localhost:5173 )をブラウザで開きます。スマホの大きさで見るには、ブラウザの開発者ツールで端末の表示に切り替えます。ブラウザでは、作品はブラウザの中に保存され、写真と動画はダウンロードになります。
+表示された URL(ふつうは http://localhost:5173 )をブラウザで開きます。スマホの大きさで見るには、ブラウザの開発者ツールで端末の表示に切り替えます。ブラウザでは、作品はブラウザの中に保存され、写真と動画は共有かダウンロードになります。
 
 ### 端末で動かす
 
@@ -51,7 +58,7 @@ npm run test
 npm run build
 ```
 
-この4つは、プルリクエストと main への push のたびに GitHub Actions でも実行されます([docs/ci.md](docs/ci.md))。書式の自動修正は `npm run format` です。
+この4つは、プルリクエストと main への push のたびに GitHub Actions でも実行されます([docs/ci.md](docs/ci.md))。main に入った変更は、ブラウザ版として自動で公開されます。書式の自動修正は `npm run format` です。
 
 ## しくみ
 
@@ -65,6 +72,7 @@ TypeScript + Vite + React + three.js で作った Web アプリを、Capacitor �
 | `src/features/` | 画面(おえかき、りったい、ひろば、さくひんばこ) |
 | `src/ui/` | 共通の部品と見た目 |
 | `android/`、`ios/` | アプリとしての入れ物 |
+| `public/` | ブラウザ版のためのファイル(アイコン、ホーム画面への追加の設定、オフライン用の仕組み) |
 | `design/` | デザインモックとアイコンの元絵 |
 
 ## ドキュメント

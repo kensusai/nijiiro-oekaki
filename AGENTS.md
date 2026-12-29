@@ -15,7 +15,7 @@ OpenAI Codex をはじめ、`AGENTS.md` を読み取るAIコーディングエ�
 - 依存方向: `app → features → engine → core`、`features → platform → core`、`features → ui`。逆向きと、機能どうしの直接 import は禁止。
 - `@capacitor/*` は `src/platform/` だけ、`three` は `src/engine/stage/` だけで import する。`src/core/` は React・three.js・Capacitor・DOM を使わない。
 - 指の座標・描画中の線・毎フレームの更新を React の状態に入れない(エンジンの中で持つ)。
-- 通信をするコードや SDK を入れない。
+- 通信をするコードや SDK を入れない(例外は、ブラウザ版が自分のファイルを読み込んで控える `public/sw.js` だけ。`docs/adr/0008`)。
 - 設計に関わる変更は、実装前に `docs/adr/` に ADR を書く。
 
 ## 実装ルール

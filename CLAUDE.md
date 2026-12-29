@@ -18,7 +18,7 @@
 - 依存方向: `app → features → engine → core`、`features → platform → core`、`features → ui`。逆向きと、機能どうしの直接 import は禁止。
 - `@capacitor/*` は `src/platform/` だけ、`three` は `src/engine/stage/` だけで import する。`src/core/` は React・three.js・Capacitor・DOM を使わない。
 - 指の座標・描画中の線・毎フレームの更新を React の状態に入れない(エンジンの中で持つ)。
-- 通信をするコードや SDK を入れない。
+- 通信をするコードや SDK を入れない(例外は、ブラウザ版が自分のファイルを読み込んで控える `public/sw.js` だけ。`docs/adr/0008`)。
 - 設計に関わる変更は、実装前に `docs/adr/` に ADR を書く。
 
 ## 技術スタック
@@ -28,6 +28,7 @@
 
 - `android/` — Capacitor が作る Android のプロジェクト(`npm run android:sync` で Web の成果物を反映する)
 - `ios/` — Capacitor が作る iOS のプロジェクト(`npm run ios:sync` で Web の成果物を反映する。ビルドの手順は `docs/deployment.md`)
+- `public/` — ブラウザ版のためのファイル(アイコン、マニフェスト、サービスワーカー)。ビルドでそのまま成果物に入る
 - `src/` — アプリのコード。中の構成と依存方向は `docs/architecture.md`
 - `tests/` — リポジトリ全体の決まりのテスト
 - `design/mockups/` — デザインモック(B2案が仕様)。`design/reference/sample.html` は参考のサンプルで仕様ではない

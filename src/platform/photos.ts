@@ -20,6 +20,29 @@ const download = (href: string, fileName: string) => {
   link.click();
 };
 
+/**
+ * Hands a file to the person in a browser. On phones the share sheet is offered, because it
+ * has "save to photos"; a plain download would land in the files app. Where sharing files is
+ * not possible (desktop browsers, or too long after the tap), the file is downloaded.
+ * @returns false when the person closed the share sheet without choosing anything.
+ */
+async function giveInBrowser(file: Blob, fileName: string): Promise<boolean> {
+  const shared = new File([file], fileName, { type: file.type });
+  if (navigator.canShare?.({ files: [shared] })) {
+    try {
+      await navigator.share({ files: [shared] });
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return false;
+      }
+      // Anything else (for example, the tap was too long ago): fall through to a download.
+    }
+  }
+  download(URL.createObjectURL(file), fileName);
+  return true;
+}
+
 const toDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -30,7 +53,7 @@ const toDataUrl = (blob: Blob) =>
 
 /**
  * Saves a video where the device's photos app shows it. MP4 and WebM are accepted.
- * In a desktop browser, used during development, the video is downloaded instead.
+ * In a browser (the web version) the video is shared or downloaded instead.
  * @returns false when the video could not be saved.
  */
 export async function saveVideo(video: Blob): Promise<boolean> {
@@ -42,8 +65,10 @@ export async function saveVideo(video: Blob): Promise<boolean> {
   const name = newName();
   try {
     if (!Capacitor.isNativePlatform()) {
-      download(URL.createObjectURL(video), `${name}.${extension}`);
-      return true;
+      return await giveInBrowser(
+        new Blob([video], { type: mimeType }),
+        `${name}.${extension}`,
+      );
     }
     const dataUrl = await toDataUrl(video);
     const gallery = registerPlugin<GalleryPlugin>("Gallery");
@@ -62,15 +87,22 @@ const PREFIX = "data:image/png;base64,";
 
 /**
  * Saves a PNG (as a data URL) where the device's photos app shows it.
- * In a desktop browser, used during development, the picture is downloaded instead.
+ * In a browser (the web version) the picture is shared or downloaded instead.
  * @returns false when the picture could not be saved.
  */
 export async function savePhoto(dataUrl: string): Promise<boolean> {
   if (!dataUrl.startsWith(PREFIX)) return false;
   const name = newName();
   if (!Capacitor.isNativePlatform()) {
-    download(dataUrl, `${name}.png`);
-    return true;
+    try {
+      const bytes = Uint8Array.from(atob(dataUrl.slice(PREFIX.length)), (c) =>
+        c.charCodeAt(0),
+      );
+      const picture = new Blob([bytes], { type: "image/png" });
+      return await giveInBrowser(picture, `${name}.png`);
+    } catch {
+      return false;
+    }
   }
   try {
     const gallery = registerPlugin<GalleryPlugin>("Gallery");
