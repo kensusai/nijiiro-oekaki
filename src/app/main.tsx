@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { startWebApp } from "../platform/webApp";
 import { App } from "./App";
 import "../ui/tokens.css";
+
+startWebApp();
 
 const root = document.getElementById("root");
 if (!root) {
