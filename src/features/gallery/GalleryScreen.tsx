@@ -20,7 +20,7 @@ type GalleryScreenProps = {
   works: GalleryWorks;
   onBack: () => void;
   /** Starts a new work of the chosen kind. */
-  onNew: (kind: "drawing" | "coloring") => void;
+  onNew: (kind: "drawing" | "coloring" | "space") => void;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
   onRetry: () => void;
@@ -158,6 +158,17 @@ export function GalleryScreen({
               >
                 <Icon name="bucket" size={44} />
                 <span>ぬりえ</span>
+              </button>
+              <button
+                type="button"
+                className={styles.chooserCard}
+                onClick={() => {
+                  setChoosing(false);
+                  onNew("space");
+                }}
+              >
+                <Icon name="cube" size={44} />
+                <span>くうかん</span>
               </button>
             </div>
             <button

@@ -6,6 +6,7 @@ import {
   type ColoringTool,
   createColoringStage,
 } from "../../engine/stage/coloringStage";
+import type { WorkHandle } from "../../engine/stage/workObject";
 import { savePhoto } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
 import {
@@ -55,23 +56,13 @@ const SHOW_FPS = import.meta.env.VITE_SHOW_FPS === "1";
 const PHOTO_BACKDROP = ["#ffd9ec", "#cfd8ff"] as const;
 const THUMBNAIL_SIZE = 320;
 
-/** What the app needs from the colouring in progress, to save it or show it elsewhere. */
-export type ColoringHandle = {
-  /** The painted skin itself. Do not draw on it. */
-  getPaint: () => HTMLCanvasElement;
-  /** The painted skin as a PNG data URL. */
-  toDataUrl: () => string;
-  /** A small picture of the model as it looks now. */
-  thumbnail: () => string;
-};
-
 type ColoringScreenProps = {
   model: ModelDefinition;
   /** A saved skin to continue from (an image data URL), or null to start white. */
   initialPaint: string | null;
   /** True while another screen is in front; the model then stops being drawn. */
   hidden: boolean;
-  onReady: (handle: ColoringHandle) => void;
+  onReady: (handle: WorkHandle) => void;
   /** Called whenever the paint changed. */
   onChange: () => void;
   onBack: () => void;
@@ -98,8 +89,8 @@ export function ColoringScreen({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<ColoringStage | null>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
-  const io = useRef({ playSound, onReady, onChange });
-  io.current = { playSound, onReady, onChange };
+  const io = useRef({ playSound, onReady, onChange, model });
+  io.current = { playSound, onReady, onChange, model };
   const [photo, setPhoto] = useState<"idle" | "busy" | "saved" | "failed">(
     "idle",
   );
@@ -127,9 +118,17 @@ export function ColoringScreen({
     });
     stageRef.current = stage;
     io.current.onReady({
-      getPaint: stage.getPaint,
-      toDataUrl: () => stage.getPaint().toDataURL("image/png"),
+      content: () => ({
+        kind: "coloring",
+        model: io.current.model.id,
+        paint: stage.getPaint().toDataURL("image/png"),
+      }),
       thumbnail: () => stage.thumbnail(THUMBNAIL_SIZE),
+      source: () => ({
+        kind: "coloring",
+        model: io.current.model,
+        paint: stage.getPaint(),
+      }),
     });
     return () => {
       stage.dispose();

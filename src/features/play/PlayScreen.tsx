@@ -121,7 +121,9 @@ export function PlayScreen({
         };
       }
     }
-    // Space works join the plaza when their screen exists (docs/plans/v2, phase 4).
+    if (content?.kind === "space") {
+      source = { kind: "space", strokes: content.strokes };
+    }
     // The child may have put it away, or left the screen, while it was loading.
     if (!source || !isPlaced(plazaRef.current, piece.artworkId)) return false;
     return (

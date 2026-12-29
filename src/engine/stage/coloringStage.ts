@@ -74,6 +74,8 @@ const FLOOR_Y = -1.12;
 const TAP_MAX_MS = 320;
 const TAP_MAX_MOVE = 12;
 const UNDO_STEPS = 30;
+/** How far below the model the camera aims on a tall screen, in the model's units. */
+const TALL_SCREEN_DROP = 0.7;
 /** Each undo step keeps a copy of the whole skin; this bounds what they may use together. */
 const UNDO_BYTES = 96 * 1024 * 1024;
 
@@ -139,6 +141,7 @@ export function createColoringStage(
   let color = "#ff5d7a";
   let penWidth = 0.12;
   let zoom = 1;
+  let aimDrop = 0;
 
   const history = createHistory<{ before: ImageData; after: ImageData }>({
     maxEntries: UNDO_STEPS,
@@ -185,6 +188,10 @@ export function createColoringStage(
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.position.z = CAMERA_DISTANCE / Math.min(1, camera.aspect * 1.5);
+    // The controls cover the lower part of a tall screen: aim lower, so the model shows
+    // higher up.
+    aimDrop = camera.aspect < 1 ? TALL_SCREEN_DROP : 0;
+    camera.lookAt(0, -aimDrop, 0);
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
@@ -401,7 +408,10 @@ export function createColoringStage(
   renderer.setAnimationLoop(frame);
 
   const thumbnail: ColoringStage["thumbnail"] = (size) => {
+    // The model in the middle of the picture: without the drop that makes room for controls.
+    camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
+    camera.lookAt(0, -aimDrop, 0);
     const picture = document.createElement("canvas");
     picture.width = size;
     picture.height = size;

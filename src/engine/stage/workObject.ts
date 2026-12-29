@@ -1,8 +1,11 @@
 import type { Object3D, WebGLRenderer } from "three";
+import type { ArtworkContent } from "../../core/artworkStore";
 import type { ModelDefinition } from "../../core/models/models";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
+import type { SpaceStroke } from "../../core/space/strokes";
 import { buildColoringObject } from "./coloringObject";
 import { createSolidKit } from "./solidObject";
+import { buildSpaceObject, releaseStrokeObject } from "./spaceObject";
 
 /**
  * A work, ready to be shown in 3D. Every stage (the sculpt view, the plaza, the camera view)
@@ -20,7 +23,21 @@ export type WorkSource =
       model: ModelDefinition;
       /** The painted skin, the size of the model's texture. */
       paint: HTMLCanvasElement;
-    };
+    }
+  | { kind: "space"; strokes: readonly SpaceStroke[] };
+
+/**
+ * What the app needs from a work that is open in its own 3D screen (a colouring or a space
+ * work), to save it or to show it in another stage.
+ */
+export type WorkHandle = {
+  /** The work as it is saved, or null when there is nothing to save yet. */
+  content: () => ArtworkContent | null;
+  /** A small picture of the work as it looks now, as a PNG data URL. */
+  thumbnail: () => string;
+  /** The work for another stage to show, or null when there is nothing to show yet. */
+  source: () => WorkSource | null;
+};
 
 export type WorkKit = {
   /**
@@ -49,6 +66,12 @@ export function createWorkKit(renderer: WebGLRenderer): WorkKit {
         );
         releases.set(object.root, object.release);
         return object.root;
+      }
+      if (source.kind === "space") {
+        if (source.strokes.length === 0) return null;
+        const object = buildSpaceObject(source.strokes);
+        releases.set(object, () => releaseStrokeObject(object));
+        return object;
       }
       const { paper, shape } = source;
       const pixels = paper

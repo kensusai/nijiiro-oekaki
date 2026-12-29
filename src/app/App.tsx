@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createArtworkStore } from "../core/artworkStore";
+import { type ArtworkContent, createArtworkStore } from "../core/artworkStore";
 import type { ModelId } from "../core/models/modelIds";
 import { findModel } from "../core/models/models";
 import { type MusicId, nextMusic } from "../core/settings";
 import type { SolidShape } from "../core/solid/solid";
+import type { SpaceStroke } from "../core/space/strokes";
+import type { WorkHandle } from "../engine/stage/workObject";
 import { CameraScreen } from "../features/camera/CameraScreen";
-import {
-  type ColoringHandle,
-  ColoringScreen,
-} from "../features/coloring/ColoringScreen";
+import { ColoringScreen } from "../features/coloring/ColoringScreen";
 import { ModelPicker } from "../features/coloring/ModelPicker";
 import { DrawScreen, type PaperHandle } from "../features/draw/DrawScreen";
 import {
@@ -17,14 +16,15 @@ import {
 } from "../features/gallery/GalleryScreen";
 import { PlayScreen } from "../features/play/PlayScreen";
 import { SculptScreen } from "../features/sculpt/SculptScreen";
+import { SpaceScreen } from "../features/space/SpaceScreen";
 import { createFileStore } from "../platform/fileStore";
 import { createSoundPlayer } from "../platform/sound";
 import { makeThumbnail } from "./thumbnail";
 
 type ScreenName =
-  "draw" | "sculpt" | "camera" | "pick" | "coloring" | "play" | "gallery";
+  "draw" | "sculpt" | "camera" | "pick" | "studio" | "play" | "gallery";
 
-/** How long after the last change the drawing in progress is written to storage. */
+/** How long after the last change the work in progress is written to storage. */
 const DRAFT_DELAY_MS = 1200;
 
 /** The work on the paper: which saved work it is (if any) and whether it has unsaved changes. */
@@ -37,14 +37,23 @@ type Current = {
 const BLANK: Current = { artworkId: null, shape: "balloon", unsaved: false };
 
 /**
- * The colouring that is open, if any. `key` changes when another colouring is opened, so its
- * screen starts afresh; `paint` is the skin it started from.
+ * A work that is made in its own 3D screen (the "studio"): a colouring or a space work.
+ * This is what it was opened with; what the child does after lives in its screen.
  */
-type Coloring = {
-  key: number;
-  model: ModelId;
-  paint: string | null;
-};
+type StudioStart =
+  | { kind: "coloring"; model: ModelId; paint: string | null }
+  | { kind: "space"; strokes: readonly SpaceStroke[] };
+
+/** `key` changes when another work is opened, so its screen starts afresh. */
+type Studio = { key: number; start: StudioStart };
+
+/** What a studio screen starts from, for content read from storage. */
+const startOf = (content: ArtworkContent): StudioStart | null =>
+  content.kind === "coloring"
+    ? { kind: "coloring", model: content.model, paint: content.paint }
+    : content.kind === "space"
+      ? { kind: "space", strokes: content.strokes }
+      : null;
 
 /** Screen switching follows the flow chart in docs/functional-design.md. */
 export function App() {
@@ -59,19 +68,18 @@ export function App() {
   // Changes on every stroke; kept in a ref so drawing never re-renders the app.
   const currentRef = useRef<Current>(BLANK);
   const draftTimer = useRef<number | null>(null);
-  const [coloring, setColoring] = useState<Coloring | null>(null);
-  // Goes with `coloring`: what callbacks need, and what only changes while painting.
-  const coloringRef = useRef<{
+  const [studio, setStudio] = useState<Studio | null>(null);
+  // Goes with `studio`: what callbacks need, and what only changes while working.
+  const studioRef = useRef<{
     artworkId: string | null;
-    model: ModelId;
-    handle: ColoringHandle | null;
+    handle: WorkHandle | null;
     unsaved: boolean;
   } | null>(null);
-  const coloringKey = useRef(0);
+  const studioKey = useRef(0);
   // Which of the two the child is working on. Only that one can have unsaved changes.
-  const activeRef = useRef<"drawing" | "coloring">("drawing");
+  const activeRef = useRef<"paper" | "studio">("paper");
   // Where the back button of the camera leads.
-  const [cameraFrom, setCameraFrom] = useState<"sculpt" | "coloring">("sculpt");
+  const [cameraFrom, setCameraFrom] = useState<"sculpt" | "studio">("sculpt");
 
   // The tune chosen last time comes back when the app opens.
   useEffect(() => {
@@ -108,23 +116,15 @@ export function App() {
   }, [store]);
 
   const writeDraft = useCallback(async () => {
-    const open = coloringRef.current;
-    if (activeRef.current === "coloring" && open) {
+    const open = studioRef.current;
+    if (activeRef.current === "studio" && open) {
       try {
+        const content = open.unsaved ? (open.handle?.content() ?? null) : null;
         await store.saveDraft(
-          open.unsaved && open.handle
-            ? {
-                artworkId: open.artworkId,
-                content: {
-                  kind: "coloring",
-                  model: open.model,
-                  paint: open.handle.toDataUrl(),
-                },
-              }
-            : null,
+          content ? { artworkId: open.artworkId, content } : null,
         );
       } catch {
-        // The colouring is still on screen; the next change tries again.
+        // The work is still on screen; the next change tries again.
       }
       return;
     }
@@ -163,19 +163,14 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [writeDraft]);
 
-  /** Shows a colouring, new or saved, and makes it the work in progress. */
-  const openColoring = useCallback(
-    (
-      artworkId: string | null,
-      model: ModelId,
-      paint: string | null,
-      unsaved: boolean,
-    ) => {
-      coloringKey.current += 1;
-      coloringRef.current = { artworkId, model, handle: null, unsaved };
-      activeRef.current = "coloring";
-      setColoring({ key: coloringKey.current, model, paint });
-      setScreen("coloring");
+  /** Shows a colouring or a space work, new or saved, and makes it the work in progress. */
+  const openStudio = useCallback(
+    (artworkId: string | null, start: StudioStart, unsaved: boolean) => {
+      studioKey.current += 1;
+      studioRef.current = { artworkId, handle: null, unsaved };
+      activeRef.current = "studio";
+      setStudio({ key: studioKey.current, start });
+      setScreen("studio");
     },
     [],
   );
@@ -185,18 +180,14 @@ export function App() {
       paperRef.current = paper;
       try {
         const draft = await store.loadDraft();
-        if (draft?.content.kind === "coloring") {
-          // The child was colouring when the app closed: go back to it.
-          openColoring(
-            draft.artworkId,
-            draft.content.model,
-            draft.content.paint,
-            true,
-          );
+        if (!draft) return;
+        const start = startOf(draft.content);
+        if (start) {
+          // The child was in a studio when the app closed: go back to it.
+          openStudio(draft.artworkId, start, true);
           return;
         }
-        // Drafts of space works get their screen later (docs/plans/v2, phase 4).
-        if (draft?.content.kind !== "drawing") return;
+        if (draft.content.kind !== "drawing") return;
         await paper.load(draft.content.paper);
         currentRef.current = {
           artworkId: draft.artworkId,
@@ -207,7 +198,7 @@ export function App() {
         // A draft that cannot be read is skipped; the child starts on a blank paper.
       }
     },
-    [store, openColoring],
+    [store, openStudio],
   );
 
   const handlePaperChange = useCallback(() => {
@@ -241,18 +232,16 @@ export function App() {
     }
   }, [store]);
 
-  /** Saves the open colouring to the gallery. @returns false when it could not be saved. */
-  const saveColoring = useCallback(async (): Promise<boolean> => {
-    const open = coloringRef.current;
-    if (!open?.handle) return true;
+  /** Saves the work open in the studio to the gallery. @returns false when it could not be saved. */
+  const saveStudio = useCallback(async (): Promise<boolean> => {
+    const open = studioRef.current;
+    const content = open?.handle?.content();
+    // Nothing made yet (an empty space) has nothing to save.
+    if (!open?.handle || !content) return true;
     try {
       const meta = await store.save({
         id: open.artworkId,
-        content: {
-          kind: "coloring",
-          model: open.model,
-          paint: open.handle.toDataUrl(),
-        },
+        content,
         thumbnail: open.handle.thumbnail(),
       });
       open.artworkId = meta.id;
@@ -269,49 +258,46 @@ export function App() {
    * loses a work by opening another one. @returns false when that save failed.
    */
   const saveActive = async (): Promise<boolean> => {
-    if (activeRef.current === "coloring") {
-      return coloringRef.current?.unsaved ? saveColoring() : true;
+    if (activeRef.current === "studio") {
+      return studioRef.current?.unsaved ? saveStudio() : true;
     }
     return currentRef.current.unsaved ? saveCurrent() : true;
   };
 
-  /** Leaves the colouring (already saved) and makes the paper the work in progress. */
-  const closeColoring = () => {
-    coloringRef.current = null;
-    activeRef.current = "drawing";
-    setColoring(null);
+  /** Leaves the studio (its work already saved) and makes the paper the work in progress. */
+  const closeStudio = () => {
+    studioRef.current = null;
+    activeRef.current = "paper";
+    setStudio(null);
   };
 
   /**
    * Opens a saved work, or a blank paper when `next` is null. Unsaved work is saved first;
    * if that save fails, nothing changes.
    */
-  const switchPaper = async (next: { id: string } | null) => {
+  const switchWork = async (next: { id: string } | null) => {
     const paper = paperRef.current;
     if (!paper) return;
     if (!(await saveActive())) return;
     if (next === null) {
-      closeColoring();
+      closeStudio();
       await paper.load(null);
       currentRef.current = BLANK;
       setScreen("draw");
       return;
     }
     const loaded = await store.load(next.id);
-    if (loaded?.content.kind === "coloring") {
-      openColoring(
-        loaded.meta.id,
-        loaded.content.model,
-        loaded.content.paint,
-        false,
-      );
-      return;
-    }
-    if (loaded?.content.kind !== "drawing") {
+    if (!loaded) {
       void refreshWorks();
       return;
     }
-    closeColoring();
+    const start = startOf(loaded.content);
+    if (start) {
+      openStudio(loaded.meta.id, start, false);
+      return;
+    }
+    if (loaded.content.kind !== "drawing") return;
+    closeStudio();
     await paper.load(loaded.content.paper);
     currentRef.current = {
       artworkId: loaded.meta.id,
@@ -321,10 +307,10 @@ export function App() {
     setScreen("draw");
   };
 
-  /** Starts a new colouring of the chosen model. Unsaved work is saved first. */
-  const startColoring = async (model: ModelId) => {
+  /** Starts a new colouring or space work. Unsaved work is saved first. */
+  const startStudio = async (start: StudioStart) => {
     if (!(await saveActive())) return;
-    openColoring(null, model, null, false);
+    openStudio(null, start, false);
   };
 
   const openGallery = () => {
@@ -351,9 +337,9 @@ export function App() {
     try {
       sound.play("away");
       await store.remove(id);
-      const open = coloringRef.current;
+      const open = studioRef.current;
       if (open?.artworkId === id) {
-        // The colouring is still open; treat it as a new, unsaved one.
+        // The work is still open; treat it as a new, unsaved one.
         open.artworkId = null;
         open.unsaved = true;
         scheduleDraft();
@@ -373,8 +359,40 @@ export function App() {
   };
 
   const paper = paperRef.current;
-  const coloringModel = coloring ? findModel(coloring.model) : null;
-  const coloringPaint = coloringRef.current?.handle?.getPaint() ?? null;
+  const start = studio?.start;
+  const coloringModel =
+    start?.kind === "coloring" ? findModel(start.model) : null;
+  const studioSource =
+    screen === "camera" && cameraFrom === "studio"
+      ? (studioRef.current?.handle?.source() ?? null)
+      : null;
+  // What every studio screen is given, whichever kind it is.
+  const studioProps = {
+    hidden: screen !== "studio",
+    onReady: (handle: WorkHandle) => {
+      if (studioRef.current) studioRef.current.handle = handle;
+    },
+    onChange: () => {
+      if (studioRef.current) studioRef.current.unsaved = true;
+      scheduleDraft();
+    },
+    onBack: openGallery,
+    onOpenPlay: () => openPlay("studio"),
+    onOpenCamera: () => {
+      sound.play("pop");
+      setCameraFrom("studio");
+      setScreen("camera");
+    },
+    onSave: async () => {
+      const saved = await saveStudio();
+      if (saved) {
+        sound.play("save");
+        openGallery();
+      }
+      return saved;
+    },
+    playSound: sound.play,
+  };
 
   return (
     <>
@@ -429,17 +447,10 @@ export function App() {
           playSound={sound.play}
         />
       ) : null}
-      {screen === "camera" &&
-      cameraFrom === "coloring" &&
-      coloringModel &&
-      coloringPaint ? (
+      {studioSource ? (
         <CameraScreen
-          work={{
-            kind: "coloring",
-            model: coloringModel,
-            paint: coloringPaint,
-          }}
-          onBack={() => setScreen("coloring")}
+          work={studioSource}
+          onBack={() => setScreen("studio")}
           playSound={sound.play}
         />
       ) : null}
@@ -447,43 +458,29 @@ export function App() {
         <ModelPicker
           onPick={(model) => {
             sound.play("pop");
-            void startColoring(model);
+            void startStudio({ kind: "coloring", model, paint: null });
           }}
           onBack={openGallery}
         />
       ) : null}
-      {/* Stays mounted while it is open, so its paint survives a trip to another screen. */}
-      {coloring && coloringModel ? (
-        <div hidden={screen !== "coloring"}>
-          <ColoringScreen
-            key={coloring.key}
-            model={coloringModel}
-            initialPaint={coloring.paint}
-            hidden={screen !== "coloring"}
-            onReady={(handle) => {
-              if (coloringRef.current) coloringRef.current.handle = handle;
-            }}
-            onChange={() => {
-              if (coloringRef.current) coloringRef.current.unsaved = true;
-              scheduleDraft();
-            }}
-            onBack={openGallery}
-            onOpenPlay={() => openPlay("coloring")}
-            onOpenCamera={() => {
-              sound.play("pop");
-              setCameraFrom("coloring");
-              setScreen("camera");
-            }}
-            onSave={async () => {
-              const saved = await saveColoring();
-              if (saved) {
-                sound.play("save");
-                openGallery();
-              }
-              return saved;
-            }}
-            playSound={sound.play}
-          />
+      {/* Stays mounted while it is open, so the work survives a trip to another screen. */}
+      {studio ? (
+        <div hidden={screen !== "studio"}>
+          {start?.kind === "coloring" && coloringModel ? (
+            <ColoringScreen
+              key={studio.key}
+              model={coloringModel}
+              initialPaint={start.paint}
+              {...studioProps}
+            />
+          ) : null}
+          {start?.kind === "space" ? (
+            <SpaceScreen
+              key={studio.key}
+              initialStrokes={start.strokes}
+              {...studioProps}
+            />
+          ) : null}
         </div>
       ) : null}
       {screen === "gallery" ? (
@@ -492,9 +489,12 @@ export function App() {
           onBack={() => setScreen("draw")}
           onNew={(kind) => {
             if (kind === "coloring") setScreen("pick");
-            else void switchPaper(null);
+            else if (kind === "space") {
+              sound.play("pop");
+              void startStudio({ kind: "space", strokes: [] });
+            } else void switchWork(null);
           }}
-          onOpen={(id) => void switchPaper({ id })}
+          onOpen={(id) => void switchWork({ id })}
           onDelete={(id) => void handleDelete(id)}
           onRetry={() => void refreshWorks()}
           onOpenPlay={() => openPlay("gallery")}
