@@ -87,13 +87,20 @@ export function GalleryScreen({
                 <img className={styles.thumbnail} src={work.thumbnail} alt="" />
               </button>
               <span className={styles.badge}>
-                <span
-                  className={
-                    work.kind === "drawing" && work.shape === "cookie"
-                      ? styles.cookieMark
-                      : styles.balloonMark
-                  }
-                />
+                {work.kind === "drawing" ? (
+                  <span
+                    className={
+                      work.shape === "cookie"
+                        ? styles.cookieMark
+                        : styles.balloonMark
+                    }
+                  />
+                ) : (
+                  <Icon
+                    name={work.kind === "coloring" ? "bucket" : "cube"}
+                    size={20}
+                  />
+                )}
               </span>
               <button
                 type="button"

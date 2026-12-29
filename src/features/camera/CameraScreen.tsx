@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import {
   type CameraStage,
   createCameraStage,
+  type WorkSource,
 } from "../../engine/stage/cameraStage";
 import {
   type CameraFacing,
@@ -16,9 +16,8 @@ import { Icon } from "../../ui/Icon";
 import styles from "./CameraScreen.module.css";
 
 type CameraScreenProps = {
-  /** The drawing whose solid is laid over the camera picture. */
-  paper: HTMLCanvasElement;
-  shape: SolidShape;
+  /** The work that is laid over the camera picture. */
+  work: WorkSource;
   onBack: () => void;
   playSound: (sound: SoundName) => void;
 };
@@ -27,12 +26,7 @@ type CameraScreenProps = {
 const SHOW_FPS = import.meta.env.VITE_SHOW_FPS === "1";
 
 /** Shows the solid over the live camera picture, and takes photos of the two together. */
-export function CameraScreen({
-  paper,
-  shape,
-  onBack,
-  playSound,
-}: CameraScreenProps) {
+export function CameraScreen({ work, onBack, playSound }: CameraScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<CameraStage | null>(null);
@@ -70,20 +64,12 @@ export function CameraScreen({
     };
   }, []);
 
+  // The screen shows the work it was opened with; a new object for the same work from the
+  // parent must not put the solid back in the middle.
+  const [shown] = useState(work);
   useEffect(() => {
-    const pixels = paper
-      .getContext("2d")
-      ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
-    if (!pixels) return;
-    const mesh = buildSolid(pixels.data, paper.width, shape);
-    if (mesh) {
-      stageRef.current?.setSolid(
-        mesh,
-        paper,
-        shape === "cookie" ? "baked" : "glossy",
-      );
-    }
-  }, [paper, shape]);
+    stageRef.current?.setWork(shown);
+  }, [shown]);
 
   // The camera is on only while this screen is in front; it is turned off on the way out.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the effect to reopen the camera.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ArtworkSummary } from "../../core/artworkStore";
+import type { ArtworkContent, ArtworkSummary } from "../../core/artworkStore";
 import {
   EMPTY_PLAZA,
   isFull,
@@ -13,7 +13,6 @@ import {
   placePiece,
   removePiece,
 } from "../../core/plaza";
-import { buildSolid, type SolidShape } from "../../core/solid/solid";
 import {
   createPlazaStage,
   type PlazaStage,
@@ -29,9 +28,8 @@ type PlayScreenProps = {
   loadPlaza: () => Promise<Plaza>;
   savePlaza: (plaza: Plaza) => Promise<void>;
   /** @returns a work's drawing as an image data URL, or null when the work is gone. */
-  loadPaper: (
-    id: string,
-  ) => Promise<{ shape: SolidShape; paper: string } | null>;
+  /** @returns the content of a saved work, or null when it is gone. */
+  loadWork: (id: string) => Promise<ArtworkContent | null>;
   playSound: (sound: SoundName) => void;
   /** Whether background music is playing; the music button shows it. */
   musicOn: boolean;
@@ -75,7 +73,7 @@ export function PlayScreen({
   works,
   loadPlaza,
   savePlaza,
-  loadPaper,
+  loadWork,
   playSound,
   musicOn,
   onNextMusic,
@@ -91,8 +89,8 @@ export function PlayScreen({
     "idle",
   );
   // The props are read through a ref so the stage is set up once, not on every render.
-  const io = useRef({ loadPlaza, savePlaza, loadPaper, playSound });
-  io.current = { loadPlaza, savePlaza, loadPaper, playSound };
+  const io = useRef({ loadPlaza, savePlaza, loadWork, playSound });
+  io.current = { loadPlaza, savePlaza, loadWork, playSound };
 
   const commit = useCallback((next: Plaza) => {
     plazaRef.current = next;
@@ -103,26 +101,20 @@ export function PlayScreen({
 
   /** Builds a work's solid and stands it in the stage. @returns false when the work is unusable. */
   const show = useCallback(async (piece: PlazaPiece): Promise<boolean> => {
-    const loaded = await io.current.loadPaper(piece.artworkId);
-    if (!loaded) return false;
-    const paper = await toCanvas(loaded.paper);
-    const pixels = paper
-      .getContext("2d")
-      ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
-    const mesh = pixels
-      ? buildSolid(pixels.data, paper.width, loaded.shape)
-      : null;
+    const content = await io.current.loadWork(piece.artworkId);
+    // Colourings and space works join the plaza when their screens exist (docs/plans/v2).
+    if (content?.kind !== "drawing") return false;
+    const paper = await toCanvas(content.paper);
     // The child may have put it away, or left the screen, while it was loading.
-    if (!mesh || !isPlaced(plazaRef.current, piece.artworkId)) return false;
-    stageRef.current?.addPiece({
-      id: piece.artworkId,
-      mesh,
-      paper,
-      finish: loaded.shape === "cookie" ? "baked" : "glossy",
-      u: piece.u,
-      v: piece.v,
-    });
-    return true;
+    if (!isPlaced(plazaRef.current, piece.artworkId)) return false;
+    return (
+      stageRef.current?.addPiece({
+        id: piece.artworkId,
+        source: { kind: "drawing", shape: content.shape, paper },
+        u: piece.u,
+        v: piece.v,
+      }) ?? false
+    );
   }, []);
 
   useEffect(() => {

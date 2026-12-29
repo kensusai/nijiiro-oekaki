@@ -4,6 +4,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  type Object3D,
   PerspectiveCamera,
   Raycaster,
   Scene,
@@ -17,16 +18,11 @@ import {
   type Placement,
   pinchPlacement,
 } from "../../core/overlay";
-import type { SolidMesh } from "../../core/solid/solid";
 import { type CaptureBehind, captureSceneOver } from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
-import {
-  createSolidKit,
-  type SolidFinish,
-  type SolidObject,
-} from "./solidObject";
+import { createWorkKit, type WorkSource } from "./workObject";
 
-export type { CaptureBehind };
+export type { CaptureBehind, WorkSource };
 
 export type CameraStageOptions = {
   /** Called about once per second with the measured frames per second. */
@@ -36,12 +32,11 @@ export type CameraStageOptions = {
 };
 
 export type CameraStage = {
-  /** Shows a solid in the middle of the screen, replacing the current one. */
-  setSolid: (
-    mesh: SolidMesh,
-    paper: HTMLCanvasElement,
-    finish: SolidFinish,
-  ) => void;
+  /**
+   * Shows a work in the middle of the screen, replacing the current one.
+   * @returns false when the work has nothing to show.
+   */
+  setWork: (source: WorkSource) => boolean;
   /** Takes a picture of the solid over the given picture (a frame of the camera). */
   capture: (behind: CaptureBehind) => string;
   /** Stops rendering and releases GPU resources. */
@@ -88,8 +83,8 @@ export function createCameraStage(
   const actor = new Group();
   pivot.add(actor);
 
-  const kit = createSolidKit(renderer);
-  let solid: SolidObject | null = null;
+  const kit = createWorkKit(renderer);
+  let solid: Object3D | null = null;
   let placement: Placement = PLACEMENT_START;
   let popStart = 0;
   /** Half the height and width of what the camera sees at the solid's distance. */
@@ -103,12 +98,14 @@ export function createCameraStage(
     solid = null;
   };
 
-  const setSolid: CameraStage["setSolid"] = (mesh, paper, finish) => {
+  const setWork: CameraStage["setWork"] = (source) => {
     disposeSolid();
-    solid = kit.build(mesh, paper, finish);
+    solid = kit.build(source);
+    if (!solid) return false;
     actor.add(solid);
     placement = PLACEMENT_START;
     popStart = performance.now();
+    return true;
   };
 
   const resize = () => {
@@ -228,7 +225,7 @@ export function createCameraStage(
   });
 
   return {
-    setSolid,
+    setWork,
     capture: (behind) => captureSceneOver(renderer, scene, camera, behind),
     dispose: () => {
       renderer.setAnimationLoop(null);
