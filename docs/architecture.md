@@ -1,8 +1,8 @@
 # アーキテクチャ — にじいろおえかき
 
-最終更新: 2026-12-28
+最終更新: 2026-12-29
 
-コードはまだ無い。ここに書くのはこれから作る構成で、現状との乖離は無い。技術の選定理由は `docs/tech-stack.md`。
+v1 は実装済み。v2(かめら・ぬりえ・空間)の分は、これから作る構成。技術の選定理由は `docs/tech-stack.md`。
 
 ## 採用アーキテクチャ
 
@@ -18,8 +18,8 @@
 | `src/core/` | 作品・線・色などの型と、計算だけの処理(履歴、塗りつぶし、輪郭の抽出、形状の生成) | 標準機能のみ。React・three.js・Capacitor・DOM を使わない |
 | `src/engine/draw/` | 平面のお絵描きエンジン(指の入力 → Canvas 2D への描画) | `core`、Canvas 2D |
 | `src/engine/stage/` | 3D エンジン(立体の表示・回転・タップの反応・複数配置) | `core`、three.js |
-| `src/platform/` | 端末の機能の窓口(ファイル保存、写真アプリへの書き出し、音、向き) | `core`、Capacitor、Web API |
-| `src/features/<機能>/` | 画面(React)。機能は `draw` `sculpt` `play` `gallery` | `core`、`engine`、`platform`、`ui` |
+| `src/platform/` | 端末の機能の窓口(ファイル保存、写真アプリへの書き出し、音、向き、カメラ) | `core`、Capacitor、Web API |
+| `src/features/<機能>/` | 画面(React)。機能は `draw` `sculpt` `play` `gallery`、v2 で `camera` `coloring` `space` | `core`、`engine`、`platform`、`ui` |
 | `src/ui/` | 共通の画面部品(ボタン、ダイアログ、アイコン)とデザインの決まり(色・余白・動き) | React、CSS |
 | `src/app/` | 起動、画面の切り替え、エンジンと窓口の組み立て | すべて |
 | `android/` `ios/` | Capacitor が作るネイティブのプロジェクト | — |
@@ -50,6 +50,11 @@ app → features → engine → core
 | sculpt(立体にする) | REQ-020〜023 | 絵の輪郭の抽出、膨らませる形・厚みを付ける形の生成、絵を表面に貼る |
 | play(立体で遊ぶ) | REQ-030〜033 | 回す・拡大、タップの反応、複数を場面に置く |
 | gallery(残す) | REQ-040〜044 | 作品ばこ、画像・動画の書き出し、描きかけの自動保存 |
+| camera(かめらモード。v2) | REQ-063, 066〜068 | カメラの映像の上に立体を1つ重ねる、動かす・回す・大きさを変える、写真 |
+| coloring(ぬりえ。v2) | REQ-060 | 用意された立体を選ぶ、部分を塗る、ペンで描く |
+| space(くうかんに かく。v2) | REQ-061 | 空間に線を描く、空間を回す |
+
+v2 で `core` に足すもの: ぬりえの立体の定義(`core/models/`。部分の形・位置・表面の絵の割り付けを数値で持つ)、空間の線の計算(`core/space/`。指の位置 → 空間の点)。three.js の型は使わない。
 
 境界の根拠: 子どもの遊びの流れ(描く → 立体にする → 遊ぶ → 残す)に合わせた。機能をまたいで受け渡すのは `core` の「作品」データだけにする。
 
@@ -83,6 +88,8 @@ app → features → engine → core
 - `0003-engines-outside-react.md` — お絵描きと 3D のエンジンは React の外に置く
 - `0004-artwork-save-format.md` — 作品は端末内のファイルに、作品ごとのフォルダで保存する
 - `0005-sound-synthesis-and-silent-mode.md` — 効果音はアプリ内で合成し、マナーモードは Android 側のコードで見分ける
+- `0009-camera-through-web-api.md` — かめらモードは、Web の標準機能でカメラの映像を受け取り、3D の画面の後ろに敷く
+- `0010-artwork-kinds-save-format-v2.md` — 作品に「種類」を持たせ、保存形式を version 2 にする
 - `0008-web-version-on-github-pages.md` — ブラウザで使える版を GitHub Pages で公開する
 - `0007-sound-follows-media-volume.md` — 音はマナーモードではなく、メディアの音量に従う
 - `0006-save-pictures-with-own-plugin.md` — 写真アプリへの保存は、Android の MediaStore を使う自前のプラグインで行う
