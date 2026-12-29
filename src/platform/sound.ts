@@ -1,4 +1,3 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { MusicId } from "../core/settings";
 import { loopTune } from "./music";
 
@@ -20,17 +19,12 @@ export type SoundName =
   | "save";
 
 export type SoundPlayer = {
-  /** Plays a short effect. Silent when the device is in silent or vibrate mode. */
+  /** Plays a short effect, at the device's media volume. */
   play: (sound: SoundName) => void;
   /** Starts a background tune, replacing the current one. Pass null for no music. */
   setMusic: (music: MusicId | null) => void;
 };
 
-/** Implemented natively in android/app/src/main/java/.../RingerPlugin.java. */
-type RingerPlugin = { isSilent: () => Promise<{ silent: boolean }> };
-
-/** How long a reading of the device's silent switch is trusted. */
-const RINGER_FRESH_MS = 3000;
 /** Overall loudness; effects are feedback, not music. */
 const MASTER_GAIN = 0.5;
 /** Music stays well under the effects, so they still stand out. */
@@ -113,42 +107,14 @@ const EFFECTS: Record<SoundName, { voices: Voice[]; noise?: number }> = {
 
 /**
  * Sound effects made with Web Audio, so the app ships no sound files.
- * Web audio counts as media on Android and would ignore silent mode, so the device's ringer
- * setting is asked for natively and respected here.
+ * The sound is ordinary media audio: how loud it is follows the device's media volume, the same
+ * as for videos and games. On Android that means it also plays in silent or vibrate mode unless
+ * the media volume is turned down (docs/adr/0007).
  */
 export function createSoundPlayer(): SoundPlayer {
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
   let hiss: AudioBuffer | null = null;
-
-  const ringer = Capacitor.isNativePlatform()
-    ? registerPlugin<RingerPlugin>("Ringer")
-    : null;
-  let silent = false;
-  let ringerReadAt = 0;
-  const readRinger = () => {
-    if (!ringer) return;
-    ringerReadAt = performance.now();
-    ringer.isSilent().then(
-      (result) => {
-        silent = result.silent;
-      },
-      () => {
-        // Without an answer (for example on iOS, where the system mutes for us), keep playing.
-        silent = false;
-      },
-    );
-  };
-  readRinger();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") readRinger();
-  });
-
-  const refreshRinger = () => {
-    if (ringer && performance.now() - ringerReadAt > RINGER_FRESH_MS) {
-      readRinger();
-    }
-  };
 
   /** The audio output, made on first use. Browsers keep it suspended until the first touch. */
   const output = (): { context: AudioContext; master: GainNode } => {
@@ -177,10 +143,12 @@ export function createSoundPlayer(): SoundPlayer {
       bus.gain.value = MUSIC_GAIN / MASTER_GAIN;
       bus.connect(master);
       musicBus = bus;
-      stopMusic = loopTune(context, bus, music, () => {
-        refreshRinger();
-        return !silent && document.visibilityState === "visible";
-      });
+      stopMusic = loopTune(
+        context,
+        bus,
+        music,
+        () => document.visibilityState === "visible",
+      );
     } catch {
       // No music is better than an app that stops working.
     }
@@ -191,8 +159,6 @@ export function createSoundPlayer(): SoundPlayer {
   });
 
   const play = (sound: SoundName) => {
-    refreshRinger();
-    if (silent) return;
     try {
       const { context, master } = output();
       const start = context.currentTime + 0.005;
