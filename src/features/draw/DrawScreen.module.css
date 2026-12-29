@@ -1,0 +1,179 @@
+.paperArea {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  position: relative;
+  z-index: 1;
+}
+
+/* The paper is always square so a drawing looks the same in both orientations. */
+.paper {
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-card);
+  background: var(--paper);
+  border: var(--paper-border);
+  box-shadow: var(--shadow-paper);
+  overflow: hidden;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.paletteRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.palette {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: var(--border);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.sizePick {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: var(--border);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.sizeButton {
+  width: 36px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+
+.sizeDot {
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.35;
+}
+
+.sizeDotActive {
+  opacity: 1;
+  background: var(--accent);
+}
+
+.stampSlot {
+  height: 62px;
+  position: relative;
+  z-index: 1;
+}
+
+.stampRow {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-panel);
+  background: rgba(255, 255, 255, 0.72);
+  border: var(--border);
+  box-shadow: var(--shadow-panel);
+  position: relative;
+  z-index: 1;
+}
+
+.stamp {
+  min-height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.stampActive {
+  background: var(--active-bg);
+  box-shadow: var(--active-shadow);
+}
+
+/* Beside the controls when the screen is wider than tall (see .screenSide in ui.module.css). */
+@media (orientation: landscape) {
+  .paperArea {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .stampSlot {
+    align-self: end;
+  }
+}
+
+/* Eight colours and three sizes need tighter spacing on a narrow phone. */
+@media (max-width: 400px) {
+  .paletteRow {
+    gap: 6px;
+  }
+
+  .palette {
+    padding: 10px 6px;
+  }
+
+  .sizePick {
+    padding: 0 4px;
+  }
+
+  .sizeButton {
+    width: 28px;
+  }
+}
+
+/* A phone on its side: see the matching block in ui.module.css. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stampSlot {
+    height: 46px;
+  }
+
+  .stampRow {
+    padding: 3px;
+  }
+
+  .stamp {
+    min-height: 38px;
+  }
+
+  .paletteRow {
+    gap: 6px;
+  }
+
+  .palette {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+
+  .sizePick {
+    height: 40px;
+    padding: 0 4px;
+  }
+
+  .sizeButton {
+    width: 26px;
+    height: 38px;
+  }
+}
