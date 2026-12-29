@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createArtworkStore } from "../core/artworkStore";
 import { type MusicId, nextMusic } from "../core/settings";
 import type { SolidShape } from "../core/solid/solid";
+import { CameraScreen } from "../features/camera/CameraScreen";
 import { DrawScreen, type PaperHandle } from "../features/draw/DrawScreen";
 import {
   GalleryScreen,
@@ -13,7 +14,7 @@ import { createFileStore } from "../platform/fileStore";
 import { createSoundPlayer } from "../platform/sound";
 import { makeThumbnail } from "./thumbnail";
 
-type ScreenName = "draw" | "sculpt" | "play" | "gallery";
+type ScreenName = "draw" | "sculpt" | "camera" | "play" | "gallery";
 
 /** How long after the last change the drawing in progress is written to storage. */
 const DRAFT_DELAY_MS = 1200;
@@ -255,8 +256,20 @@ export function App() {
           onBack={() => setScreen("draw")}
           onOpenGallery={openGallery}
           onOpenPlay={() => openPlay("sculpt")}
+          onOpenCamera={() => {
+            sound.play("pop");
+            setScreen("camera");
+          }}
           playSound={sound.play}
           onSave={handleSave}
+        />
+      ) : null}
+      {screen === "camera" && paper ? (
+        <CameraScreen
+          paper={paper.getCanvas()}
+          shape={currentRef.current.shape}
+          onBack={() => setScreen("sculpt")}
+          playSound={sound.play}
         />
       ) : null}
       {screen === "gallery" ? (

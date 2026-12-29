@@ -1,4 +1,5 @@
 import type { Camera, Scene, WebGLRenderer } from "three";
+import { coverSource } from "../../core/overlay";
 
 /** Colours of the vertical gradient put behind a captured scene, top first. */
 export type CaptureBackdrop = readonly [string, string];
@@ -22,6 +23,62 @@ export function captureScene(
   const context = picture.getContext("2d");
   if (!context) return "";
   paintFrame(context, source, backdrop);
+  return picture.toDataURL("image/png");
+}
+
+/** A picture to put behind the 3D scene, such as a frame of the camera. */
+export type CaptureBehind = {
+  image: CanvasImageSource;
+  /** Size of the image in its own pixels. */
+  width: number;
+  height: number;
+  /** Flip left and right, as a front camera is shown. */
+  mirrored: boolean;
+};
+
+/**
+ * Takes a picture of the scene laid over another picture, as a PNG data URL. The picture behind
+ * fills the frame without stretching, the way the screen shows it.
+ */
+export function captureSceneOver(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  behind: CaptureBehind,
+): string {
+  renderer.render(scene, camera);
+  const source = renderer.domElement;
+  const picture = document.createElement("canvas");
+  picture.width = source.width;
+  picture.height = source.height;
+  const context = picture.getContext("2d");
+  if (!context) return "";
+  const cut = coverSource(
+    behind.width,
+    behind.height,
+    picture.width,
+    picture.height,
+  );
+  if (cut) {
+    context.save();
+    if (behind.mirrored) {
+      context.translate(picture.width, 0);
+      context.scale(-1, 1);
+    }
+    context.drawImage(
+      behind.image,
+      cut.x,
+      cut.y,
+      cut.width,
+      cut.height,
+      0,
+      0,
+      picture.width,
+      picture.height,
+    );
+    context.restore();
+  }
+  context.drawImage(source, 0, 0);
   return picture.toDataURL("image/png");
 }
 

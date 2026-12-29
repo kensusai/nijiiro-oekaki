@@ -1,0 +1,144 @@
+/* Shown until the camera picture arrives, and behind the "cannot use" message. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #2b2750, #4a3f86);
+}
+
+.video,
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.video {
+  object-fit: cover;
+}
+
+/* A front camera is shown like a mirror. */
+.mirrored {
+  transform: scaleX(-1);
+}
+
+.stage {
+  touch-action: none;
+}
+
+.video[hidden],
+.stage[hidden] {
+  display: none;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: flash 0.35s ease-out forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.spacer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+.bottom {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.shutter {
+  pointer-events: auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #5b4bd6;
+  border: 5px solid rgba(255, 255, 255, 0.55);
+  background-clip: padding-box;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease;
+}
+
+.shutter:disabled {
+  opacity: 0.5;
+}
+
+.shutter:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.unavailable {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #fff;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.unavailableIcon {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.unavailableTitle {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.unavailableNote {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.fps {
+  align-self: center;
+  min-width: 2.5em;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .shutter {
+    width: 64px;
+    height: 64px;
+  }
+}

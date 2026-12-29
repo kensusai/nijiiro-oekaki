@@ -150,6 +150,32 @@ const ICONS = {
       <path {...stroke} strokeWidth={2.6} d="M4 4l16 16" />
     </>
   ),
+  cameraMode: (
+    <>
+      <path
+        {...stroke}
+        d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"
+      />
+      <path
+        {...stroke}
+        d="M12 7.5l4 2.2v4.6l-4 2.2-4-2.2V9.7l4-2.2zM8 9.7l4 2.3 4-2.3M12 12v4.5"
+      />
+    </>
+  ),
+  cameraOff: (
+    <>
+      <rect {...stroke} x="3" y="6" width="18" height="14" rx="3" />
+      <circle {...stroke} cx="12" cy="13" r="3.5" />
+      <path {...stroke} d="M8 6l1.5-2.5h5L16 6" />
+      <path {...stroke} strokeWidth={2.6} d="M4 3l16 19" />
+    </>
+  ),
+  flip: (
+    <>
+      <path {...stroke} d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5" />
+      <path {...stroke} d="M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5" />
+    </>
+  ),
   plus: <path {...stroke} strokeWidth={3} d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

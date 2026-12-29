@@ -16,6 +16,7 @@ export type SoundName =
   | "boing"
   | "pop"
   | "away"
+  | "shutter"
   | "save";
 
 export type SoundPlayer = {
@@ -97,6 +98,13 @@ const EFFECTS: Record<SoundName, { voices: Voice[]; noise?: number }> = {
   },
   pop: { voices: [note(0, 0.08, 420, 900, 0.35)] },
   away: { voices: [note(0, 0.1, 820, 380, 0.3)] },
+  shutter: {
+    voices: [
+      note(0, 0.03, 1800, 1400, 0.3, "square"),
+      note(0.07, 0.04, 1300, 900, 0.3, "square"),
+    ],
+    noise: 0.06,
+  },
   save: {
     voices: [
       note(0, 0.14, 784, 784, 0.3, "triangle"),
