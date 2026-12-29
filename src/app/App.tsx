@@ -84,7 +84,10 @@ export function App() {
       // Only unsaved work needs a draft; a saved or blank paper has nothing to lose.
       await store.saveDraft(
         unsaved && !paper.isEmpty()
-          ? { artworkId, shape, paper: paper.toDataUrl() }
+          ? {
+              artworkId,
+              content: { kind: "drawing", shape, paper: paper.toDataUrl() },
+            }
           : null,
       );
     } catch {
@@ -114,11 +117,12 @@ export function App() {
       paperRef.current = paper;
       try {
         const draft = await store.loadDraft();
-        if (!draft) return;
-        await paper.load(draft.paper);
+        // Drafts of the other kinds get their own screens later (docs/plans/v2, phase 3 and 4).
+        if (draft?.content.kind !== "drawing") return;
+        await paper.load(draft.content.paper);
         currentRef.current = {
           artworkId: draft.artworkId,
-          shape: draft.shape,
+          shape: draft.content.shape,
           unsaved: true,
         };
       } catch {
@@ -140,13 +144,16 @@ export function App() {
     try {
       const meta = await store.save({
         id: currentRef.current.artworkId,
-        shape: currentRef.current.shape,
-        paper: paper.toDataUrl(),
+        content: {
+          kind: "drawing",
+          shape: currentRef.current.shape,
+          paper: paper.toDataUrl(),
+        },
         thumbnail: makeThumbnail(paper.getCanvas()),
       });
       currentRef.current = {
+        ...currentRef.current,
         artworkId: meta.id,
-        shape: meta.shape,
         unsaved: false,
       };
       await store.saveDraft(null);
@@ -168,15 +175,15 @@ export function App() {
       await paper.load(null);
       currentRef.current = BLANK;
     } else {
-      const loaded = await store.loadPaper(next.id);
-      if (!loaded) {
+      const loaded = await store.load(next.id);
+      if (loaded?.content.kind !== "drawing") {
         void refreshWorks();
         return;
       }
-      await paper.load(loaded.paper);
+      await paper.load(loaded.content.paper);
       currentRef.current = {
         artworkId: loaded.meta.id,
-        shape: loaded.meta.shape,
+        shape: loaded.content.shape,
         unsaved: false,
       };
     }
@@ -289,9 +296,9 @@ export function App() {
           loadPlaza={store.loadPlaza}
           savePlaza={store.savePlaza}
           loadPaper={async (id) => {
-            const loaded = await store.loadPaper(id);
-            return loaded
-              ? { shape: loaded.meta.shape, paper: loaded.paper }
+            const loaded = await store.load(id);
+            return loaded?.content.kind === "drawing"
+              ? { shape: loaded.content.shape, paper: loaded.content.paper }
               : null;
           }}
           playSound={sound.play}

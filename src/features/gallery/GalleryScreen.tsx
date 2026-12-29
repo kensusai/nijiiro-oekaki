@@ -89,7 +89,7 @@ export function GalleryScreen({
               <span className={styles.badge}>
                 <span
                   className={
-                    work.shape === "cookie"
+                    work.kind === "drawing" && work.shape === "cookie"
                       ? styles.cookieMark
                       : styles.balloonMark
                   }
