@@ -1,7 +1,7 @@
 import { SAVE_FORMAT_VERSION } from "./version";
 
 /** The background tunes, in the order the music button steps through them. */
-export const MUSIC_IDS = ["calm", "bouncy", "dreamy"] as const;
+export const MUSIC_IDS = ["classic", "rock", "jazz"] as const;
 
 export type MusicId = (typeof MUSIC_IDS)[number];
 
