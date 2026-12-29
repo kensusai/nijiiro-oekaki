@@ -1,0 +1,87 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+.toolLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.toolLine > :first-child {
+  flex: 1;
+}
+
+.palette {
+  composes: glass from "../../ui/ui.module.css";
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 999px;
+}
+
+.sizePick {
+  composes: glass from "../../ui/ui.module.css";
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: 24px;
+}
+
+.sizePickOff {
+  opacity: 0.35;
+}
+
+.sizeButton {
+  width: 44px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.sizeDot {
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.35;
+}
+
+.sizeDotActive {
+  opacity: 1;
+  background: var(--accent);
+}
+
+.fps {
+  align-self: center;
+  min-width: 2.5em;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.8);
+}

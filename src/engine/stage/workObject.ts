@@ -1,17 +1,26 @@
 import type { Object3D, WebGLRenderer } from "three";
+import type { ModelDefinition } from "../../core/models/models";
 import { buildSolid, type SolidShape } from "../../core/solid/solid";
+import { buildColoringObject } from "./coloringObject";
 import { createSolidKit } from "./solidObject";
 
 /**
  * A work, ready to be shown in 3D. Every stage (the sculpt view, the plaza, the camera view)
  * takes works in this one form, so a new kind of work only has to be taught to this file.
  */
-export type WorkSource = {
-  kind: "drawing";
-  shape: SolidShape;
-  /** The drawing; it is laid over the solid. */
-  paper: HTMLCanvasElement;
-};
+export type WorkSource =
+  | {
+      kind: "drawing";
+      shape: SolidShape;
+      /** The drawing; it is laid over the solid. */
+      paper: HTMLCanvasElement;
+    }
+  | {
+      kind: "coloring";
+      model: ModelDefinition;
+      /** The painted skin, the size of the model's texture. */
+      paint: HTMLCanvasElement;
+    };
 
 export type WorkKit = {
   /**
@@ -32,6 +41,15 @@ export function createWorkKit(renderer: WebGLRenderer): WorkKit {
 
   return {
     build: (source, skinSize) => {
+      if (source.kind === "coloring") {
+        const object = buildColoringObject(
+          renderer,
+          source.model,
+          source.paint,
+        );
+        releases.set(object.root, object.release);
+        return object.root;
+      }
       const { paper, shape } = source;
       const pixels = paper
         .getContext("2d")

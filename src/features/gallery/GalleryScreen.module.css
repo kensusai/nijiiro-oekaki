@@ -134,3 +134,53 @@
   box-shadow: var(--active-shadow);
   font-weight: 800;
 }
+
+.chooserScrim {
+  composes: scrim from "../../ui/ui.module.css";
+}
+
+.chooser {
+  composes: dialog from "../../ui/ui.module.css";
+  width: min(420px, 100%);
+}
+
+.chooserTitle {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.chooserCards {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.chooserCard {
+  flex: 1;
+  min-height: 132px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--active-ink);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.12s ease;
+}
+
+.chooserCard:active {
+  transform: scale(0.95);
+}
+
+.chooserClose {
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  background: rgba(124, 108, 255, 0.12);
+}
