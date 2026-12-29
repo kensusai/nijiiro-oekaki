@@ -1,0 +1,56 @@
+import type { Object3D, WebGLRenderer } from "three";
+import { buildSolid, type SolidShape } from "../../core/solid/solid";
+import { createSolidKit } from "./solidObject";
+
+/**
+ * A work, ready to be shown in 3D. Every stage (the sculpt view, the plaza, the camera view)
+ * takes works in this one form, so a new kind of work only has to be taught to this file.
+ */
+export type WorkSource = {
+  kind: "drawing";
+  shape: SolidShape;
+  /** The drawing; it is laid over the solid. */
+  paper: HTMLCanvasElement;
+};
+
+export type WorkKit = {
+  /**
+   * Makes the 3D object for a work.
+   * @param skinSize Side of the texture in pixels, for stages that show many works at once.
+   * @returns null when the work has nothing to show (for example, an empty drawing).
+   */
+  build: (source: WorkSource, skinSize?: number) => Object3D | null;
+  /** Frees the GPU resources of an object made by `build`. */
+  release: (object: Object3D) => void;
+  dispose: () => void;
+};
+
+/** Builds the 3D objects of works for one renderer. */
+export function createWorkKit(renderer: WebGLRenderer): WorkKit {
+  const solids = createSolidKit(renderer);
+  const releases = new WeakMap<Object3D, () => void>();
+
+  return {
+    build: (source, skinSize) => {
+      const { paper, shape } = source;
+      const pixels = paper
+        .getContext("2d")
+        ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
+      const mesh = pixels ? buildSolid(pixels.data, paper.width, shape) : null;
+      if (!mesh) return null;
+      const solid = solids.build(
+        mesh,
+        paper,
+        shape === "cookie" ? "baked" : "glossy",
+        skinSize,
+      );
+      releases.set(solid, () => solids.release(solid));
+      return solid;
+    },
+    release: (object) => {
+      releases.get(object)?.();
+      releases.delete(object);
+    },
+    dispose: () => solids.dispose(),
+  };
+}

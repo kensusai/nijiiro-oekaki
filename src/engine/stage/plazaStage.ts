@@ -1,5 +1,6 @@
 import {
   AmbientLight,
+  Box3,
   CanvasTexture,
   CircleGeometry,
   Color,
@@ -8,6 +9,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
@@ -19,14 +21,11 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import type { SolidMesh } from "../../core/solid/solid";
 import { type CaptureBackdrop, captureScene } from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
-import {
-  createSolidKit,
-  type SolidFinish,
-  type SolidObject,
-} from "./solidObject";
+import { createWorkKit, type WorkSource } from "./workObject";
+
+export type { WorkSource };
 
 export type PlazaStageOptions = {
   /** Called when the child lets go of a solid after moving it. See `PlazaPiece` for u and v. */
@@ -38,15 +37,16 @@ export type PlazaStageOptions = {
 };
 
 export type PlazaStage = {
-  /** Stands a solid on the floor. `u` and `v` are the floor position described at `PlazaPiece`. */
+  /**
+   * Stands a work on the floor. `u` and `v` are the floor position described at `PlazaPiece`.
+   * @returns false when the work has nothing to show; nothing is added then.
+   */
   addPiece: (piece: {
     id: string;
-    mesh: SolidMesh;
-    paper: HTMLCanvasElement;
-    finish: SolidFinish;
+    source: WorkSource;
     u: number;
     v: number;
-  }) => void;
+  }) => boolean;
   removePiece: (id: string) => void;
   /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
   capture: (backdrop: CaptureBackdrop) => string;
@@ -87,7 +87,7 @@ type Piece = {
   root: Group;
   /** Tap reactions move this inner group. */
   actor: Group;
-  solid: SolidObject;
+  solid: Object3D;
   u: number;
   v: number;
   /** World height of the solid, for finding its middle on screen. */
@@ -111,7 +111,7 @@ export function createPlazaStage(
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.shadowMap.enabled = true;
-  const kit = createSolidKit(renderer);
+  const kit = createWorkKit(renderer);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(40, 1, 0.1, 80);
@@ -232,18 +232,12 @@ export function createPlazaStage(
   observer.observe(canvas);
   resize();
 
-  const addPiece: PlazaStage["addPiece"] = ({
-    id,
-    mesh,
-    paper,
-    finish,
-    u,
-    v,
-  }) => {
+  const addPiece: PlazaStage["addPiece"] = ({ id, source, u, v }) => {
     removePiece(id);
-    const solid = kit.build(mesh, paper, finish, SKIN_SIZE);
-    solid.geometry.computeBoundingBox();
-    const box = solid.geometry.boundingBox;
+    const solid = kit.build(source, SKIN_SIZE);
+    if (!solid) return false;
+    const measured = new Box3().setFromObject(solid);
+    const box = measured.isEmpty() ? null : measured;
     const width = box ? box.max.x - box.min.x : 1;
     const tall = box ? box.max.y - box.min.y : 1;
     const scale = Math.min(
@@ -279,6 +273,7 @@ export function createPlazaStage(
     };
     settle(piece);
     pieces.set(id, piece);
+    return true;
   };
 
   function removePiece(id: string) {

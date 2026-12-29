@@ -273,8 +273,11 @@ export function App() {
       ) : null}
       {screen === "camera" && paper ? (
         <CameraScreen
-          paper={paper.getCanvas()}
-          shape={currentRef.current.shape}
+          work={{
+            kind: "drawing",
+            shape: currentRef.current.shape,
+            paper: paper.getCanvas(),
+          }}
           onBack={() => setScreen("sculpt")}
           playSound={sound.play}
         />
@@ -295,12 +298,7 @@ export function App() {
           works={works.status === "ready" ? works.works : []}
           loadPlaza={store.loadPlaza}
           savePlaza={store.savePlaza}
-          loadPaper={async (id) => {
-            const loaded = await store.load(id);
-            return loaded?.content.kind === "drawing"
-              ? { shape: loaded.content.shape, paper: loaded.content.paper }
-              : null;
-          }}
+          loadWork={async (id) => (await store.load(id))?.content ?? null}
           playSound={sound.play}
           musicOn={music !== null}
           onNextMusic={handleNextMusic}

@@ -11,6 +11,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   PerspectiveCamera,
   Points,
   PointsMaterial,
@@ -22,7 +23,6 @@ import {
   Vector2,
   WebGLRenderer,
 } from "three";
-import type { SolidMesh } from "../../core/solid/solid";
 import {
   type CaptureBackdrop,
   captureScene,
@@ -30,13 +30,9 @@ import {
   startRecording,
 } from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
-import {
-  createSolidKit,
-  type SolidFinish,
-  type SolidObject,
-} from "./solidObject";
+import { createWorkKit, type WorkSource } from "./workObject";
 
-export type { SolidFinish };
+export type { WorkSource };
 
 export type StageOptions = {
   /** Called about once per second with the measured frames per second. */
@@ -47,14 +43,10 @@ export type StageOptions = {
 
 export type Stage = {
   /**
-   * Shows a solid, replacing the current one.
-   * @param paper The drawing; it is laid over the solid. Undrawn areas take the finish's base colour.
+   * Shows a work, replacing the current one.
+   * @returns false when the work has nothing to show; the stage is then empty.
    */
-  setSolid: (
-    mesh: SolidMesh,
-    paper: HTMLCanvasElement,
-    finish: SolidFinish,
-  ) => void;
+  setWork: (source: WorkSource) => boolean;
   /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
   capture: (backdrop: CaptureBackdrop) => string;
   /**
@@ -225,8 +217,8 @@ export function createStage(
   const actor = new Group();
   pivot.add(actor);
 
-  const kit = createSolidKit(renderer);
-  let solid: SolidObject | null = null;
+  const kit = createWorkKit(renderer);
+  let solid: Object3D | null = null;
   let zoom = 1;
   let popStart = 0;
 
@@ -237,17 +229,14 @@ export function createStage(
     solid = null;
   };
 
-  const setSolid = (
-    mesh: SolidMesh,
-    paper: HTMLCanvasElement,
-    finish: SolidFinish,
-  ) => {
+  const setWork: Stage["setWork"] = (source) => {
     disposeSolid();
-
-    solid = kit.build(mesh, paper, finish);
+    solid = kit.build(source);
+    if (!solid) return false;
     actor.add(solid);
     pivot.rotation.set(0, 0, 0);
     popStart = performance.now();
+    return true;
   };
 
   const resize = () => {
@@ -411,7 +400,7 @@ export function createStage(
   });
 
   return {
-    setSolid,
+    setWork,
     capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
     recordSway,
     dispose: () => {

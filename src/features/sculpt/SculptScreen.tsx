@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { buildSolid, type SolidShape } from "../../core/solid/solid";
+import type { SolidShape } from "../../core/solid/solid";
 import { createStage, type Stage } from "../../engine/stage/stage";
 import { savePhoto, saveVideo } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
@@ -82,18 +82,7 @@ export function SculptScreen({
   }, []);
 
   useEffect(() => {
-    const pixels = paper
-      .getContext("2d")
-      ?.getImageData(0, 0, paper.width, paper.height, { colorSpace: "srgb" });
-    if (!pixels) return;
-    const mesh = buildSolid(pixels.data, paper.width, shape);
-    if (mesh) {
-      stageRef.current?.setSolid(
-        mesh,
-        paper,
-        shape === "cookie" ? "baked" : "glossy",
-      );
-    }
+    stageRef.current?.setWork({ kind: "drawing", shape, paper });
   }, [paper, shape]);
 
   const handleShape = (next: SolidShape) => {
