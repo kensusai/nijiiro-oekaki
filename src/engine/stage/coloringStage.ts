@@ -76,6 +76,8 @@ const TAP_MAX_MOVE = 12;
 const UNDO_STEPS = 30;
 /** How far below the model the camera aims on a tall screen, in the model's units. */
 const TALL_SCREEN_DROP = 0.7;
+/** Screens narrower than this (width over height) have the controls under the model. */
+const TALL_SCREEN = 0.8;
 /** Each undo step keeps a copy of the whole skin; this bounds what they may use together. */
 const UNDO_BYTES = 96 * 1024 * 1024;
 
@@ -190,7 +192,7 @@ export function createColoringStage(
     camera.position.z = CAMERA_DISTANCE / Math.min(1, camera.aspect * 1.5);
     // The controls cover the lower part of a tall screen: aim lower, so the model shows
     // higher up.
-    aimDrop = camera.aspect < 1 ? TALL_SCREEN_DROP : 0;
+    aimDrop = camera.aspect < TALL_SCREEN ? TALL_SCREEN_DROP : 0;
     camera.lookAt(0, -aimDrop, 0);
     camera.updateProjectionMatrix();
   };
