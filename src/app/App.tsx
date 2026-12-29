@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createArtworkStore } from "../core/artworkStore";
+import { findModel } from "../core/models/models";
 import { type MusicId, nextMusic } from "../core/settings";
 import type { SolidShape } from "../core/solid/solid";
 import { CameraScreen } from "../features/camera/CameraScreen";
+import { ColoringScreen } from "../features/coloring/ColoringScreen";
 import { DrawScreen, type PaperHandle } from "../features/draw/DrawScreen";
 import {
   GalleryScreen,
@@ -14,7 +16,8 @@ import { createFileStore } from "../platform/fileStore";
 import { createSoundPlayer } from "../platform/sound";
 import { makeThumbnail } from "./thumbnail";
 
-type ScreenName = "draw" | "sculpt" | "camera" | "play" | "gallery";
+type ScreenName =
+  "draw" | "sculpt" | "camera" | "coloring" | "play" | "gallery";
 
 /** How long after the last change the drawing in progress is written to storage. */
 const DRAFT_DELAY_MS = 1200;
@@ -229,6 +232,7 @@ export function App() {
   };
 
   const paper = paperRef.current;
+  const rabbit = findModel("rabbit");
 
   return (
     <>
@@ -282,11 +286,21 @@ export function App() {
           playSound={sound.play}
         />
       ) : null}
+      {screen === "coloring" && rabbit ? (
+        <ColoringScreen
+          model={rabbit}
+          onBack={openGallery}
+          playSound={sound.play}
+        />
+      ) : null}
       {screen === "gallery" ? (
         <GalleryScreen
           works={works}
           onBack={() => setScreen("draw")}
-          onNew={() => void switchPaper(null)}
+          onNew={(kind) => {
+            if (kind === "coloring") setScreen("coloring");
+            else void switchPaper(null);
+          }}
           onOpen={(id) => void switchPaper({ id })}
           onDelete={(id) => void handleDelete(id)}
           onRetry={() => void refreshWorks()}

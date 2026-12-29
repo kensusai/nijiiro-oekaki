@@ -19,7 +19,8 @@ export type GalleryWorks =
 type GalleryScreenProps = {
   works: GalleryWorks;
   onBack: () => void;
-  onNew: () => void;
+  /** Starts a new work of the chosen kind. */
+  onNew: (kind: "drawing" | "coloring") => void;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
   onRetry: () => void;
@@ -37,6 +38,7 @@ export function GalleryScreen({
 }: GalleryScreenProps) {
   // The work whose delete is waiting for a yes or no.
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   return (
     <Screen>
@@ -65,7 +67,11 @@ export function GalleryScreen({
 
       {works.status === "ready" ? (
         <div className={styles.grid}>
-          <button type="button" className={styles.newCard} onClick={onNew}>
+          <button
+            type="button"
+            className={styles.newCard}
+            onClick={() => setChoosing(true)}
+          >
             <Icon name="plus" size={44} />
             <span>あたらしく かく</span>
           </button>
@@ -112,6 +118,56 @@ export function GalleryScreen({
               </button>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {choosing ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: a tap beside the cards closes the chooser; the cards and the close button are the keyboard path.
+        // biome-ignore lint/a11y/useKeyWithClickEvents: same as above.
+        <div
+          className={styles.chooserScrim}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setChoosing(false);
+          }}
+        >
+          <div
+            className={styles.chooser}
+            role="dialog"
+            aria-label="なにを つくる?"
+          >
+            <p className={styles.chooserTitle}>なにを つくる?</p>
+            <div className={styles.chooserCards}>
+              <button
+                type="button"
+                className={styles.chooserCard}
+                onClick={() => {
+                  setChoosing(false);
+                  onNew("drawing");
+                }}
+              >
+                <Icon name="pen" size={44} />
+                <span>えを かく</span>
+              </button>
+              <button
+                type="button"
+                className={styles.chooserCard}
+                onClick={() => {
+                  setChoosing(false);
+                  onNew("coloring");
+                }}
+              >
+                <Icon name="bucket" size={44} />
+                <span>ぬりえ</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              className={styles.chooserClose}
+              onClick={() => setChoosing(false)}
+            >
+              やめる
+            </button>
+          </div>
         </div>
       ) : null}
 
