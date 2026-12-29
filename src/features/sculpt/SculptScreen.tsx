@@ -34,6 +34,8 @@ type SculptScreenProps = {
   onBack: () => void;
   onOpenGallery: () => void;
   onOpenPlay: () => void;
+  /** Opens the camera screen, where the solid is laid over the camera picture. */
+  onOpenCamera: () => void;
   playSound: (sound: SoundName) => void;
   /** Saves the work to the gallery. Resolves to false when saving failed. */
   onSave: () => Promise<boolean>;
@@ -47,6 +49,7 @@ export function SculptScreen({
   onBack,
   onOpenGallery,
   onOpenPlay,
+  onOpenCamera,
   playSound,
   onSave,
 }: SculptScreenProps) {
@@ -167,6 +170,12 @@ export function SculptScreen({
             label="どうがを とる"
             disabled={busy}
             onPress={handleMovie}
+          />
+          <IconButton
+            icon="cameraMode"
+            label="かめら"
+            disabled={busy}
+            onPress={onOpenCamera}
           />
           <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
           <IconButton

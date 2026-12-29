@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>かめらの えいぞうに つくった りったいを かさねます</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>つくった えや どうがを しゃしんに ほぞんします</string>
 	<key>UIApplicationSceneManifest</key>
