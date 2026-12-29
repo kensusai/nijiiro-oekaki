@@ -18,15 +18,15 @@ test("the music button steps through every tune and then off", () => {
 });
 
 test("settings round-trip, and damaged ones fall back to the default", () => {
-  expect(parseSettings(serializeSettings({ music: "dreamy" }))).toEqual({
-    music: "dreamy",
+  expect(parseSettings(serializeSettings({ music: "jazz" }))).toEqual({
+    music: "jazz",
   });
   expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   expect(parseSettings("{")).toEqual(DEFAULT_SETTINGS);
   expect(parseSettings('{"version":1,"music":"loud"}')).toEqual({
     music: null,
   });
-  expect(parseSettings('{"version":2,"music":"calm"}')).toEqual(
+  expect(parseSettings('{"version":2,"music":"rock"}')).toEqual(
     DEFAULT_SETTINGS,
   );
 });
