@@ -5,4 +5,3 @@ user-invocable: false
 ---
 
 `skills/react/SKILL.md` を読み、その作法に従ってください。
-<!-- agent-ready:content-hash 23f791a553a4 -->

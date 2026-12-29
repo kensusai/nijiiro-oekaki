@@ -23,22 +23,7 @@ OpenAI Codex をはじめ、`AGENTS.md` を読み取るAIコーディングエ�
 - 再利用可能なタスク手順書は `skills/` にあります。該当する SKILL.md があれば従ってください。
 - 作業中に気づいた範囲外の問題(別のバグ・重複・古いパターン)は、その場で直さず `docs/review-findings.md` に追記する(`skills/codebase-review/SKILL.md` の手順がこの一覧を読んで1件ずつ解消するため。形式は同スキルの「指摘一覧の形式」)。
 - 秘密情報はコミットしない(履歴に残ると取り消せない)。lockファイルは手で編集しない(パッケージマネージャが上書きする)。テストや Lint の失敗は無効化せず原因を直す(無効化すると問題が見えないまま残る)。
-- **このリポジトリを古いまま放置しない。** `docs/plans/modernize/PLAN.md` があればそれに従って最新化タスクを1つずつ消化する(手順: `skills/execute-plan/SKILL.md`)。無い場合、EOL間近のランタイムや大きく遅れた依存に気づいたら 最新化のプランを作ることを提案する。更新は必ず検証とセットで、メジャー更新は切り戻せる単位で行う。
-
-## 開発ワークフロー
-
-このプロジェクトでは、以下の順序で開発を進めます。
-
-1. **プロジェクト概要** — 何を・誰のために・なぜ作るのかを整理し、AIエージェントの前提知識をつくる(手順: `skills/project-overview/SKILL.md` / 成果物: `docs/project-overview.md`)
-2. **要件定義** — 機能要件・非機能要件・スコープ外を docs/requirements.md に整理し、以降の設計とタスクの根拠をつくる(手順: `skills/requirements-definition/SKILL.md` / 成果物: `docs/requirements.md`)
-3. **アーキテクチャ設計** — レイヤー構成・依存方向・モジュール分割を決め、ADR運用を始める(手順: `skills/architecture-design/SKILL.md` / 成果物: `docs/architecture.md`)
-4. **技術選定** — 言語・フレームワーク・DB等の選定理由と不採用案を docs/tech-stack.md に明文化する(手順: `skills/tech-selection/SKILL.md` / 成果物: `docs/tech-stack.md`)
-5. **機能設計** — 要件を機能・画面・APIに落とし、docs/functional-design.md に整理する(手順: `skills/functional-design/SKILL.md` / 成果物: `docs/functional-design.md`)
-6. **CI構築** — lint・テスト・ビルドを自動実行するCIパイプラインを構築し、方針を docs/ci.md に整理する(手順: `skills/ci-construction/SKILL.md` / 成果物: `docs/ci.md`)
-7. **フロントエンド開発** — 画面設計・コンポーネント・state管理・a11yなどフロントエンド実装ルールに沿って開発する(手順: `skills/frontend-development/SKILL.md` / 成果物: `docs/frontend.md`)
-8. **デプロイ** — 環境・リリース手順・ロールバックを docs/deployment.md に整理し、誰でも同じ手順でリリースできる状態にする(手順: `skills/deployment/SKILL.md` / 成果物: `docs/deployment.md`)
-
-実装に着手する前に、該当フェーズの docs と `skills/` の手順書を確認してください(前のフェーズで決めたことが実装の前提になります)。成果物ドキュメントが存在しない場合は、該当フェーズの SKILL.md に従って先に作成してください。
+- **このリポジトリを古いまま放置しない。** EOL間近のランタイムや大きく遅れた依存に気づいたら、最新化を提案する。更新は必ず検証とセットで行い、破壊的変更を含むメジャー更新は1つずつ切り戻せる単位で行う。
 
 ## テスト
 

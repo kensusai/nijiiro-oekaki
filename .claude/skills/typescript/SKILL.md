@@ -5,4 +5,3 @@ user-invocable: false
 ---
 
 `skills/typescript/SKILL.md` を読み、その作法に従ってください。
-<!-- agent-ready:content-hash 267cc831da19 -->
