@@ -18,8 +18,9 @@ import {
   ConfirmDialog,
   Group,
   IconButton,
+  Palette,
   Screen,
-  Swatch,
+  SizePicker,
   ToolButton,
   ToolRow,
   TopBar,
@@ -27,12 +28,6 @@ import {
 import type { IconName } from "../../ui/Icon";
 import styles from "./DrawScreen.module.css";
 import { StampPicker } from "./StampPicker";
-
-const SIZE_DOT_PIXELS: Record<PenSizeId, number> = {
-  small: 8,
-  medium: 14,
-  large: 20,
-};
 
 const TOOLS = [
   { id: "pen", name: "ぺん", icon: "pen" },
@@ -230,41 +225,8 @@ export function DrawScreen({
       </ToolRow>
 
       <div className={styles.paletteRow}>
-        <div className={styles.palette}>
-          {PEN_COLORS.map((color) => (
-            <Swatch
-              key={color.id}
-              color={color.hex}
-              label={color.name}
-              active={color.id === colorId}
-              onPress={() => setColorId(color.id)}
-            />
-          ))}
-        </div>
-        <div className={styles.sizePick}>
-          {PEN_SIZES.map((size) => (
-            <button
-              key={size.id}
-              type="button"
-              className={styles.sizeButton}
-              aria-label={size.name}
-              aria-pressed={size.id === sizeId}
-              onClick={() => setSizeId(size.id)}
-            >
-              <span
-                className={
-                  size.id === sizeId
-                    ? `${styles.sizeDot} ${styles.sizeDotActive}`
-                    : styles.sizeDot
-                }
-                style={{
-                  width: SIZE_DOT_PIXELS[size.id],
-                  height: SIZE_DOT_PIXELS[size.id],
-                }}
-              />
-            </button>
-          ))}
-        </div>
+        <Palette colors={PEN_COLORS} selected={colorId} onPick={setColorId} />
+        <SizePicker sizes={PEN_SIZES} selected={sizeId} onPick={setSizeId} />
       </div>
 
       <BigButton

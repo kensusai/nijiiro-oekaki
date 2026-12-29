@@ -34,51 +34,10 @@
   z-index: 1;
 }
 
-.palette {
+/* The colours take the room the sizes leave. */
+.paletteRow > :first-child {
   flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 52px;
-  padding: 10px 12px;
-  border-radius: 999px;
-  background: var(--panel);
-  border: var(--border);
-  box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-.sizePick {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 6px;
-  height: 52px;
-  border-radius: 999px;
-  background: var(--panel);
-  border: var(--border);
-  box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-.sizeButton {
-  width: 36px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-}
-
-.sizeDot {
-  border-radius: 50%;
-  background: var(--ink);
-  opacity: 0.35;
-}
-
-.sizeDotActive {
-  opacity: 1;
-  background: var(--accent);
+  min-width: 0;
 }
 
 .stampSlot {
@@ -125,22 +84,9 @@
   }
 }
 
-/* Eight colours and three sizes need tighter spacing on a narrow phone. */
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .paletteRow {
     gap: 6px;
-  }
-
-  .palette {
-    padding: 10px 6px;
-  }
-
-  .sizePick {
-    padding: 0 4px;
-  }
-
-  .sizeButton {
-    width: 28px;
   }
 }
 
@@ -160,20 +106,5 @@
 
   .paletteRow {
     gap: 6px;
-  }
-
-  .palette {
-    min-height: 40px;
-    padding: 6px 8px;
-  }
-
-  .sizePick {
-    height: 40px;
-    padding: 0 4px;
-  }
-
-  .sizeButton {
-    width: 26px;
-    height: 38px;
   }
 }
