@@ -15,8 +15,9 @@ import {
   Group,
   Hint,
   IconButton,
+  Palette,
   Screen,
-  Swatch,
+  SizePicker,
   TopBar,
 } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
@@ -27,11 +28,6 @@ const LINE_WIDTH: Record<PenSizeId, number> = {
   small: 0.05,
   medium: 0.09,
   large: 0.15,
-};
-const SIZE_DOT_PIXELS: Record<PenSizeId, number> = {
-  small: 8,
-  medium: 14,
-  large: 20,
 };
 
 /** Stands in for the page background, which a picture of the 3D canvas does not include. */
@@ -243,42 +239,14 @@ export function SpaceScreen({
             onPress={() => setConfirmingClear(true)}
           />
         </div>
-        <div className={styles.sizePick}>
-          {PEN_SIZES.map((size) => (
-            <button
-              key={size.id}
-              type="button"
-              className={styles.sizeButton}
-              aria-label={size.name}
-              aria-pressed={size.id === sizeId}
-              onClick={() => setSizeId(size.id)}
-            >
-              <span
-                className={
-                  size.id === sizeId
-                    ? `${styles.sizeDot} ${styles.sizeDotActive}`
-                    : styles.sizeDot
-                }
-                style={{
-                  width: SIZE_DOT_PIXELS[size.id],
-                  height: SIZE_DOT_PIXELS[size.id],
-                }}
-              />
-            </button>
-          ))}
-        </div>
+        <SizePicker
+          sizes={PEN_SIZES}
+          selected={sizeId}
+          onPick={setSizeId}
+          direction="column"
+        />
       </div>
-      <div className={styles.palette}>
-        {PEN_COLORS.map((color) => (
-          <Swatch
-            key={color.id}
-            color={color.hex}
-            label={color.name}
-            active={color.id === colorId}
-            onPress={() => setColorId(color.id)}
-          />
-        ))}
-      </div>
+      <Palette colors={PEN_COLORS} selected={colorId} onPick={setColorId} />
       <BigButton
         icon="gallery"
         label="さくひんばこに いれる"

@@ -31,50 +31,6 @@
   flex: 1;
 }
 
-.palette {
-  composes: glass from "../../ui/ui.module.css";
-  display: flex;
-  justify-content: space-between;
-  position: relative;
-  z-index: 1;
-  align-items: center;
-  min-height: 52px;
-  padding: 10px 12px;
-  border-radius: 999px;
-}
-
-.sizePick {
-  composes: glass from "../../ui/ui.module.css";
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4px 6px;
-  border-radius: 24px;
-}
-
-.sizePickOff {
-  opacity: 0.35;
-}
-
-.sizeButton {
-  width: 44px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-}
-
-.sizeDot {
-  border-radius: 50%;
-  background: var(--ink);
-  opacity: 0.35;
-}
-
-.sizeDotActive {
-  opacity: 1;
-  background: var(--accent);
-}
-
 .fps {
   align-self: center;
   min-width: 2.5em;

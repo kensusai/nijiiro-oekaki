@@ -14,8 +14,9 @@ import {
   Group,
   Hint,
   IconButton,
+  Palette,
   Screen,
-  Swatch,
+  SizePicker,
   ToolButton,
   ToolRow,
   TopBar,
@@ -42,11 +43,6 @@ const TIP_WIDTH: Record<PenSizeId, number> = {
   small: 0.06,
   medium: 0.12,
   large: 0.22,
-};
-const SIZE_DOT_PIXELS: Record<PenSizeId, number> = {
-  small: 8,
-  medium: 14,
-  large: 20,
 };
 
 /** Set at build time (VITE_SHOW_FPS=1) to measure the frame rate on a device. */
@@ -260,49 +256,15 @@ export function ColoringScreen({
           ))}
         </ToolRow>
         {/* Kept in place when the pen is not chosen, so the tools do not jump sideways. */}
-        <div
-          className={
-            tool === "pen"
-              ? styles.sizePick
-              : `${styles.sizePick} ${styles.sizePickOff}`
-          }
-        >
-          {PEN_SIZES.map((size) => (
-            <button
-              key={size.id}
-              type="button"
-              className={styles.sizeButton}
-              aria-label={size.name}
-              aria-pressed={size.id === sizeId}
-              disabled={tool !== "pen"}
-              onClick={() => setSizeId(size.id)}
-            >
-              <span
-                className={
-                  size.id === sizeId
-                    ? `${styles.sizeDot} ${styles.sizeDotActive}`
-                    : styles.sizeDot
-                }
-                style={{
-                  width: SIZE_DOT_PIXELS[size.id],
-                  height: SIZE_DOT_PIXELS[size.id],
-                }}
-              />
-            </button>
-          ))}
-        </div>
+        <SizePicker
+          sizes={PEN_SIZES}
+          selected={sizeId}
+          onPick={setSizeId}
+          direction="column"
+          disabled={tool !== "pen"}
+        />
       </div>
-      <div className={styles.palette}>
-        {COLORS.map((color) => (
-          <Swatch
-            key={color.id}
-            color={color.hex}
-            label={color.name}
-            active={color.id === colorId}
-            onPress={() => setColorId(color.id)}
-          />
-        ))}
-      </div>
+      <Palette colors={COLORS} selected={colorId} onPick={setColorId} />
       <BigButton
         icon="gallery"
         label="さくひんばこに いれる"
