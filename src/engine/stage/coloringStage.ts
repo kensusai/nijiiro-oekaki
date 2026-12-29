@@ -23,7 +23,11 @@ import {
   tipRadii,
 } from "../../core/models/paint";
 import { type CaptureBackdrop, captureScene } from "./capture";
-import { buildColoringObject, type ColoringObject } from "./coloringObject";
+import {
+  buildColoringObject,
+  type ColoringObject,
+  paintBase,
+} from "./coloringObject";
 
 /** "fill" colours a whole part with a tap; "pen" draws on the surface. */
 export type ColoringTool = "fill" | "pen";
@@ -41,7 +45,7 @@ export type ColoringStage = {
   /**
    * Shows a model to colour, replacing the current one.
    * @param paint A saved skin to continue from (an image the size of the texture), or null
-   *   to start white.
+   *   to start as the model comes: white, with its face.
    */
   setModel: (model: ModelDefinition, paint: CanvasImageSource | null) => void;
   setTool: (tool: ColoringTool) => void;
@@ -72,7 +76,6 @@ const TAP_MAX_MOVE = 12;
 const UNDO_STEPS = 30;
 /** Each undo step keeps a copy of the whole skin; this bounds what they may use together. */
 const UNDO_BYTES = 96 * 1024 * 1024;
-const BLANK = "#ffffff";
 
 type Hit = { part: number; x: number; y: number; fromBottom: number };
 
@@ -166,8 +169,7 @@ export function createColoringStage(
     }
     model = next;
     if (ink) {
-      ink.fillStyle = BLANK;
-      ink.fillRect(0, 0, PAINT_SIZE, PAINT_SIZE);
+      paintBase(ink, next);
       if (saved) ink.drawImage(saved, 0, 0, PAINT_SIZE, PAINT_SIZE);
     }
     object = buildColoringObject(renderer, next, paint);

@@ -9,10 +9,10 @@ import {
 } from "three";
 import type { ModelDefinition } from "../../core/models/models";
 import { PAINT_SIZE } from "../../core/models/paint";
-import { buildColoringObject } from "./coloringObject";
+import { buildColoringObject, paintBase } from "./coloringObject";
 
 /**
- * Draws a small picture of each model, uncoloured, for the picker.
+ * Draws a small picture of each model, as it is before colouring, for the picker.
  * One renderer makes them all and is thrown away, so the picker needs no 3D canvas of its own.
  * @returns PNG data URLs with a transparent background, in the order of `models`.
  */
@@ -42,15 +42,12 @@ export function renderModelPreviews(
   blank.width = PAINT_SIZE;
   blank.height = PAINT_SIZE;
   const ink = blank.getContext("2d");
-  if (ink) {
-    ink.fillStyle = "#ffffff";
-    ink.fillRect(0, 0, PAINT_SIZE, PAINT_SIZE);
-  }
 
   const pictures = models.map((model) => {
+    if (ink) paintBase(ink, model);
     const object = buildColoringObject(renderer, model, blank);
     // Turned a little, so the picture shows the model has depth.
-    object.root.rotation.set(0.12, -0.55, 0);
+    object.root.rotation.set(0.1, -0.35, 0);
     scene.add(object.root);
     renderer.render(scene, camera);
     const picture = canvas.toDataURL("image/png");

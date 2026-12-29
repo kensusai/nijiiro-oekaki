@@ -192,7 +192,7 @@ test("a colouring and a space work round-trip", async () => {
   const { store } = setup();
   const coloring = {
     kind: "coloring" as const,
-    model: "rabbit" as const,
+    model: "slime" as const,
     paint: "PAINT",
   };
   const space = {
@@ -211,7 +211,7 @@ test("a colouring and a space work round-trip", async () => {
     content: space,
     thumbnail: "t2",
   });
-  expect(first).toMatchObject({ kind: "coloring", model: "rabbit" });
+  expect(first).toMatchObject({ kind: "coloring", model: "slime" });
   expect(second.kind).toBe("space");
   expect((await store.load(first.id))?.content).toEqual(coloring);
   expect((await store.load(second.id))?.content).toEqual(space);

@@ -1,17 +1,17 @@
 /**
- * The ready-made solids of the colouring mode. A saved colouring names one of these.
+ * The ready-made creatures of the colouring mode. A saved colouring names one of these.
  * Once a release has shipped an id, its parts and texture layout must not change, or saved
  * colours would land in the wrong places (docs/adr/0010). Reshape by adding a new id instead.
  */
 export const MODEL_IDS = [
-  "rabbit",
-  "fish",
-  "car",
-  "rocket",
-  "cake",
-  "icecream",
-  "star",
-  "heart",
+  "one-eye",
+  "three-eyes",
+  "big-mouth",
+  "tentacles",
+  "horns",
+  "slime",
+  "stalk-eyes",
+  "crawler",
 ] as const;
 
 export type ModelId = (typeof MODEL_IDS)[number];

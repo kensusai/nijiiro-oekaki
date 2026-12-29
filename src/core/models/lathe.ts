@@ -21,6 +21,8 @@ export type LathePart = {
    * of the profile runs bottom to top.
    */
   tile: Tile;
+  /** The colour the part starts with. White when left out. */
+  base?: string;
 };
 
 export type Tile = { x: number; y: number; width: number; height: number };

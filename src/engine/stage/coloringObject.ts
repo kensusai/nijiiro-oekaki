@@ -10,6 +10,7 @@ import {
 } from "three";
 import { buildPart } from "../../core/models/lathe";
 import type { ModelDefinition } from "../../core/models/models";
+import { tileRect } from "../../core/models/paint";
 
 export type ColoringObject = {
   /** Add this to a scene. Each child mesh is one part; `userData.part` is its index. */
@@ -19,6 +20,22 @@ export type ColoringObject = {
   /** Frees GPU resources. The paint canvas is the caller's. */
   release: () => void;
 };
+
+/** Paints a model's skin as it is before the child touches it: white, with a few parts coloured. */
+export function paintBase(
+  ink: CanvasRenderingContext2D,
+  model: ModelDefinition,
+): void {
+  const size = ink.canvas.width;
+  ink.fillStyle = "#ffffff";
+  ink.fillRect(0, 0, size, size);
+  for (const part of model.parts) {
+    if (!part.base) continue;
+    const tile = tileRect(part.tile, size);
+    ink.fillStyle = part.base;
+    ink.fillRect(tile.x, tile.y, tile.width, tile.height);
+  }
+}
 
 /**
  * Makes the 3D object of a colouring model. Every part shares one texture, which shows the
