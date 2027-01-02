@@ -118,6 +118,48 @@
     linear-gradient(#1c1450, #2c1f73 55%, #15103c);
 }
 
+/* Behind the camera picture until it arrives. */
+.cameraBackdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #2b2750, #4a3f86);
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.video[hidden] {
+  display: none;
+}
+
+/* A front camera is shown like a mirror. */
+.mirrored {
+  transform: scaleX(-1);
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: flash 0.35s ease-out forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -148,6 +190,33 @@
   pointer-events: none;
   position: relative;
   z-index: 1;
+}
+
+/* "Everyone together": sits at the side, clear of the hint in the middle. */
+.together {
+  composes: glass from "../../ui/ui.module.css";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--active-ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-btn);
+  font-size: 11px;
+  font-weight: 800;
+  transition: transform 0.12s ease;
+}
+
+.together:active {
+  transform: scale(0.92);
 }
 
 .tray {
@@ -231,6 +300,12 @@
 
 /* A phone on its side: a smaller tray, gathered in the middle, leaves the floor more room. */
 @media (orientation: landscape) and (max-height: 520px) {
+  .together {
+    width: 60px;
+    height: 60px;
+    font-size: 9px;
+  }
+
   .tray {
     align-self: center;
     width: min(100%, 520px);

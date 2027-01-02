@@ -19,9 +19,15 @@ import {
   type PlazaStage,
   type WorkSource,
 } from "../../engine/stage/plazaStage";
+import {
+  type CameraFacing,
+  type CameraFeed,
+  openCamera,
+} from "../../platform/camera";
 import { savePhoto } from "../../platform/photos";
 import type { SoundName } from "../../platform/sound";
 import { Group, Hint, IconButton, Screen, TopBar } from "../../ui/controls";
+import { Icon } from "../../ui/Icon";
 import styles from "./PlayScreen.module.css";
 
 type PlayScreenProps = {
@@ -90,6 +96,19 @@ export function PlayScreen({
   const [photo, setPhoto] = useState<"idle" | "busy" | "saved" | "failed">(
     "idle",
   );
+  const videoRef = useRef<HTMLVideoElement>(null);
+  // The camera picture can stand in for the ground (REQ-074). It is not remembered:
+  // the plaza opens on its chosen ground every time.
+  const [cameraOn, setCameraOn] = useState(false);
+  const [wanted, setWanted] = useState<CameraFacing>("user");
+  // Bumped to open the camera again after the app comes back to the front.
+  const [attempt, setAttempt] = useState(0);
+  const [camera, setCamera] = useState<
+    | { status: "opening" }
+    | { status: "live"; facing: CameraFacing; canSwitch: boolean }
+  >({ status: "opening" });
+  const [cameraRefused, setCameraRefused] = useState(false);
+  const [flash, setFlash] = useState(0);
   // The props are read through a ref so the stage is set up once, not on every render.
   const io = useRef({ loadPlaza, savePlaza, loadWork, playSound });
   io.current = { loadPlaza, savePlaza, loadWork, playSound };
@@ -175,6 +194,89 @@ export function PlayScreen({
     };
   }, [commit, show]);
 
+  // The camera is on only while the child has chosen it and this screen is in front.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the effect to reopen the camera.
+  useEffect(() => {
+    if (!cameraOn) return;
+    let feed: CameraFeed | null = null;
+    let left = false;
+    setCamera({ status: "opening" });
+    openCamera(wanted).then((opened) => {
+      if (left) {
+        opened?.stop();
+        return;
+      }
+      feed = opened;
+      const video = videoRef.current;
+      if (!opened || !video) {
+        opened?.stop();
+        // Back to the ground, with a word about why (REQ-068).
+        setCameraOn(false);
+        setCameraRefused(true);
+        window.setTimeout(() => setCameraRefused(false), 3500);
+        return;
+      }
+      video.srcObject = opened.stream;
+      // Autoplay covers this; the call is for browsers that want it said out loud.
+      video.play().catch(() => {});
+      setCamera({
+        status: "live",
+        facing: opened.facing,
+        canSwitch: opened.canSwitch,
+      });
+    });
+    return () => {
+      left = true;
+      feed?.stop();
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+  }, [cameraOn, wanted, attempt]);
+
+  useEffect(() => {
+    if (!cameraOn) return;
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        setAttempt((count) => count + 1);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [cameraOn]);
+
+  const live = cameraOn && camera.status === "live";
+  const mirrored = live && camera.facing === "user";
+
+  // The glow that marks the floor would hang in the air over a camera picture.
+  useEffect(() => {
+    stageRef.current?.setBare(cameraOn);
+  }, [cameraOn]);
+
+  const handleCamera = () => {
+    playSound("pop");
+    if (!cameraOn) {
+      setCameraOn(true);
+      return;
+    }
+    // Pressed again, the button turns to the other camera.
+    if (live && camera.canSwitch) {
+      setWanted(camera.facing === "user" ? "environment" : "user");
+    }
+  };
+
+  const handleScenery = () => {
+    playSound("pop");
+    if (cameraOn) {
+      // Back from the camera to the ground that was there before.
+      setCameraOn(false);
+      return;
+    }
+    commit(nextBackground(plazaRef.current));
+  };
+
+  const handleTogether = () => {
+    if (stageRef.current?.startGroupAct()) playSound("sculpt");
+  };
+
   const toggle = (id: string) => {
     const current = plazaRef.current;
     if (isPlaced(current, id)) {
@@ -198,10 +300,21 @@ export function PlayScreen({
   };
 
   const handlePhoto = async () => {
-    const picture = stageRef.current?.capture(
-      PHOTO_BACKDROPS[plazaRef.current.background],
-    );
+    const video = videoRef.current;
+    const overCamera = live && video !== null && video.videoWidth > 0;
+    const picture = overCamera
+      ? stageRef.current?.captureOver({
+          image: video,
+          width: video.videoWidth,
+          height: video.videoHeight,
+          mirrored,
+        })
+      : stageRef.current?.capture(PHOTO_BACKDROPS[plazaRef.current.background]);
     if (!picture) return;
+    if (overCamera) {
+      playSound("shutter");
+      setFlash((count) => count + 1);
+    }
     setPhoto("busy");
     const saved = await savePhoto(picture);
     if (saved) playSound("save");
@@ -211,30 +324,47 @@ export function PlayScreen({
   };
 
   const full = isFull(plaza);
+  const onDark = cameraOn || plaza.background === "space";
   const hint =
     photo === "saved"
       ? "しゃしんに いれたよ"
       : photo === "failed"
         ? "しゃしんに いれられなかったよ"
-        : works.length === 0
-          ? "さくひんばこに えを いれると あそべるよ"
-          : plaza.pieces.length === 0
-            ? "したの えを おすと でてくるよ"
-            : "ゆびで つかんで うごかせるよ";
+        : cameraRefused
+          ? "かめらが つかえないよ"
+          : works.length === 0
+            ? "さくひんばこに えを いれると あそべるよ"
+            : plaza.pieces.length === 0
+              ? "したの えを おすと でてくるよ"
+              : "ゆびで つかんで うごかせるよ";
 
   return (
-    <Screen variant="scene" onDark={plaza.background === "space"}>
+    <Screen variant="scene" onDark={onDark}>
       <div className={`${styles.backdrop} ${BACKDROPS[plaza.background]}`} />
+      {cameraOn ? (
+        <>
+          <div className={styles.cameraBackdrop} />
+          <video
+            ref={videoRef}
+            className={
+              mirrored ? `${styles.video} ${styles.mirrored}` : styles.video
+            }
+            autoPlay
+            playsInline
+            muted
+            hidden={!live}
+          />
+        </>
+      ) : null}
       <canvas ref={canvasRef} className={styles.stage} />
+      {flash > 0 ? <div key={flash} className={styles.flash} /> : null}
       <TopBar>
         <Group>
           <IconButton icon="back" label="もどる" onPress={onBack} />
         </Group>
         <h1
           className={
-            plaza.background === "space"
-              ? `${styles.title} ${styles.titleOnDark}`
-              : styles.title
+            onDark ? `${styles.title} ${styles.titleOnDark}` : styles.title
           }
         >
           ひろば
@@ -252,17 +382,32 @@ export function PlayScreen({
             onPress={handlePhoto}
           />
           <IconButton
+            icon={cameraOn ? "flip" : "cameraMode"}
+            label={cameraOn ? "かめらを きりかえる" : "かめらで みる"}
+            disabled={!ready || (cameraOn && !(live && camera.canSwitch))}
+            onPress={handleCamera}
+          />
+          <IconButton
             icon="scenery"
-            label="はいけいを かえる"
+            label={cameraOn ? "はいけいに もどす" : "はいけいを かえる"}
             disabled={!ready}
-            onPress={() => {
-              playSound("pop");
-              commit(nextBackground(plazaRef.current));
-            }}
+            onPress={handleScenery}
           />
         </Group>
       </TopBar>
-      <div className={styles.spacer}>{ready ? <Hint>{hint}</Hint> : null}</div>
+      <div className={styles.spacer}>
+        {ready ? <Hint>{hint}</Hint> : null}
+        {ready && plaza.pieces.length > 0 ? (
+          <button
+            type="button"
+            className={styles.together}
+            onClick={handleTogether}
+          >
+            <Icon name="together" size={30} />
+            <span>みんなで</span>
+          </button>
+        ) : null}
+      </div>
       <div className={styles.tray}>
         <div className={styles.items}>
           {works.map((work) => {
