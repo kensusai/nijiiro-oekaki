@@ -121,7 +121,7 @@ Xcode 27 以上が要る(Capacitor 9 の条件)。この Mac の既定の Xcode 
 
 `~/Library/Android/sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk`
 
-開発用(デバッグ版)はパッケージ名が `app.nijiiro.oekaki.debug` で別のアプリになるので、配布用と同じ端末に並べて入れられる(2027-01-02 から。作品はそれぞれ別に持つ)。それより前のデバッグ版(パッケージ名が配布用と同じ)が入っている端末には、署名が違うので上書きできない。いったんアプリを消してから入れる(その端末の作品は消える)。
+開発用(デバッグ版)はパッケージ名が `app.nijiiro.oekaki.debug` で別のアプリになるので、配布用と同じ端末に並べて入れられる(2027-01-02 から。作品はそれぞれ別に持つ)。見分けがつくように、デバッグ版はアプリの名前が「おえかき(テスト)」になる(`android/app/src/debug/res/values/strings.xml`)。それより前のデバッグ版(パッケージ名が配布用と同じ)が入っている端末には、署名が違うので上書きできない。いったんアプリを消してから入れる(その端末の作品は消える)。
 
 ## iOS を配る
 

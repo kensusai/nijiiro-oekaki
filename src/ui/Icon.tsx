@@ -115,6 +115,17 @@ const ICONS = {
       <path {...stroke} d="M8 6l1.5-2.5h5L16 6" />
     </>
   ),
+  together: (
+    <>
+      <circle {...stroke} cx="7" cy="7.5" r="2.6" />
+      <circle {...stroke} cx="17" cy="7.5" r="2.6" />
+      <path
+        {...stroke}
+        d="M2.5 20v-2.5a4.5 4.5 0 0 1 9 0M12.5 17.5a4.5 4.5 0 0 1 9 0V20"
+      />
+      <path {...stroke} d="M10.5 15.5l1.5 1.5 1.5-1.5" />
+    </>
+  ),
   album: (
     <>
       <rect {...stroke} x="3" y="8" width="15" height="13" rx="3" />

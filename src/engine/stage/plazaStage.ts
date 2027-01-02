@@ -4,6 +4,7 @@ import {
   CanvasTexture,
   CircleGeometry,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -21,11 +22,26 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { type CaptureBackdrop, captureScene } from "./capture";
+import {
+  ACT_SECONDS,
+  type GroupAct,
+  groupActAt,
+  poseAct,
+  type RingRoom,
+  ringOrder,
+  ringRoom,
+  waveOrder,
+} from "../../core/troupe";
+import {
+  type CaptureBackdrop,
+  type CaptureBehind,
+  captureScene,
+  captureSceneOver,
+} from "./capture";
 import { poseReaction, type Reaction, startReaction } from "./reactions";
 import { createWorkKit, type WorkSource } from "./workObject";
 
-export type { WorkSource };
+export type { CaptureBehind, WorkSource };
 
 export type PlazaStageOptions = {
   /** Called when the child lets go of a solid after moving it. See `PlazaPiece` for u and v. */
@@ -50,6 +66,15 @@ export type PlazaStage = {
   removePiece: (id: string) => void;
   /** Takes a picture of the scene as a PNG data URL, over a backdrop of the given colours. */
   capture: (backdrop: CaptureBackdrop) => string;
+  /** Takes a picture of the scene over the given picture (a frame of the camera). */
+  captureOver: (behind: CaptureBehind) => string;
+  /**
+   * Starts the next thing the solids do together (see `GroupAct`).
+   * @returns the act, or null when nothing started: no solids, or an act is still going.
+   */
+  startGroupAct: () => GroupAct | null;
+  /** Hides the glow that marks the floor, for when the camera picture is the backdrop. */
+  setBare: (bare: boolean) => void;
   /** Stops rendering and releases GPU resources. */
   dispose: () => void;
 };
@@ -80,6 +105,25 @@ const HELD_LIFT = 0.3;
 const HELD_GROW = 0.12;
 /** Seconds a solid takes to pop in. */
 const POP_SECONDS = 0.45;
+/** Left alone, a solid does something by itself after a pause of this long (milliseconds). */
+const IDLE_PAUSE_MS = [3000, 9000] as const;
+/** Left alone, the solids do something together after a pause of this long (milliseconds). */
+const TROUPE_PAUSE_MS = [18000, 30000] as const;
+/** The ribbon that joins the hands in the ring: one colour per pair of neighbours. */
+const RIBBON_COLORS = [
+  "#ff5d7a",
+  "#ff9a3c",
+  "#ffe14d",
+  "#4fd98b",
+  "#3ec5ff",
+  "#7c6cff",
+  "#ff8fd8",
+  "#ff5d7a",
+];
+const RIBBON_RADIUS = 0.045;
+
+const between = ([low, high]: readonly [number, number]) =>
+  low + Math.random() * (high - low);
 
 type Piece = {
   id: string;
@@ -98,6 +142,16 @@ type Piece = {
   /** 0 resting, 1 fully picked up. */
   held: number;
   reaction: Reaction | null;
+  /** When the solid next does something by itself, in the clock of `performance.now()`. */
+  idleAt: number;
+};
+
+/** The solids doing something together. `slots` gives each its place in the act's order. */
+type Troupe = {
+  act: GroupAct;
+  start: number;
+  slots: Map<Piece, number>;
+  ring: RingRoom;
 };
 
 /**
@@ -157,7 +211,31 @@ export function createPlazaStage(
   glow.position.y = -0.01;
   scene.add(glow);
 
+  // Up to one ribbon per solid joins neighbours in the ring. Hidden until an act needs them.
+  const ribbonGeometry = new CylinderGeometry(
+    RIBBON_RADIUS,
+    RIBBON_RADIUS,
+    1,
+    8,
+  );
+  const ribbons = RIBBON_COLORS.map((color) => {
+    const ribbon = new Mesh(
+      ribbonGeometry,
+      new MeshBasicMaterial({ color: new Color(color), transparent: true }),
+    );
+    ribbon.visible = false;
+    scene.add(ribbon);
+    return ribbon;
+  });
+  const UP = new Vector3(0, 1, 0);
+  const handA = new Vector3();
+  const handB = new Vector3();
+  const reach = new Vector3();
+
   const pieces = new Map<string, Piece>();
+  let troupe: Troupe | null = null;
+  let troupeCount = 0;
+  let troupeAt = performance.now() + between(TROUPE_PAUSE_MS);
   const raycaster = new Raycaster();
   const floorPlane = new Plane(new Vector3(0, 1, 0), 0);
   const ndc = new Vector2();
@@ -270,9 +348,12 @@ export function createPlazaStage(
       phase: Math.random() * Math.PI * 2,
       held: 0,
       reaction: null,
+      idleAt: performance.now() + between(IDLE_PAUSE_MS),
     };
     settle(piece);
     pieces.set(id, piece);
+    // A newcomer has no place in an act that is under way; everyone goes home.
+    troupe = null;
     return true;
   };
 
@@ -280,6 +361,7 @@ export function createPlazaStage(
     const piece = pieces.get(id);
     if (!piece) return;
     if (grab?.piece === piece) grab = null;
+    troupe = null;
     scene.remove(piece.root);
     kit.release(piece.solid);
     pieces.delete(id);
@@ -297,6 +379,69 @@ export function createPlazaStage(
     moved: boolean;
   } | null = null;
   let reactionCount = 0;
+
+  const startGroupAct = (now: number): GroupAct | null => {
+    if (troupe || grab || pieces.size === 0) return null;
+    const all = [...pieces.values()];
+    const homes = all.map((piece) => toWorld(piece.u, piece.v));
+    const centre = { x: 0, z: (layout.zNear + layout.zFar) / 2 };
+    const act = groupActAt(troupeCount, all.length);
+    troupeCount += 1;
+    const order = act === "ring" ? ringOrder(homes, centre) : waveOrder(homes);
+    const slots = new Map<Piece, number>();
+    order.forEach((index, slot) => {
+      slots.set(all[index] as Piece, slot);
+    });
+    // The ring stays clear of the edges of the floor.
+    const roomX = ((layout.halfNear + layout.halfFar) / 2) * 0.8;
+    const roomZ = ((layout.zNear - layout.zFar) / 2) * 0.8;
+    troupe = {
+      act,
+      start: now,
+      slots,
+      ring: ringRoom(all.length, centre, roomX, roomZ),
+    };
+    for (const piece of all) piece.reaction = null;
+    return act;
+  };
+
+  /** Lays the ribbons between neighbours in the ring; `joined` 0 hides them. */
+  const layRibbons = (joined: number) => {
+    const inOrder = troupe
+      ? [...troupe.slots.entries()]
+          .sort((a, b) => a[1] - b[1])
+          .map(([piece]) => piece)
+      : [];
+    // Two solids hold one pair of hands; more close the ring.
+    const pairs =
+      joined <= 0 || inOrder.length < 2
+        ? 0
+        : inOrder.length === 2
+          ? 1
+          : inOrder.length;
+    ribbons.forEach((ribbon, index) => {
+      const a = inOrder[index];
+      const b = inOrder[(index + 1) % Math.max(1, inOrder.length)];
+      if (index >= pairs || !a || !b) {
+        ribbon.visible = false;
+        return;
+      }
+      const handHeight = Math.min(a.height, b.height) * 0.45;
+      handA.copy(a.root.position).setY(a.root.position.y + handHeight);
+      handB.copy(b.root.position).setY(b.root.position.y + handHeight);
+      reach.subVectors(handB, handA);
+      const length = reach.length();
+      if (length < 0.001) {
+        ribbon.visible = false;
+        return;
+      }
+      ribbon.visible = true;
+      ribbon.position.addVectors(handA, handB).multiplyScalar(0.5);
+      ribbon.quaternion.setFromUnitVectors(UP, reach.divideScalar(length));
+      ribbon.scale.set(1, length, 1);
+      ribbon.material.opacity = joined;
+    });
+  };
 
   const toNdc = (event: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
@@ -365,6 +510,8 @@ export function createPlazaStage(
       return;
     }
     grab.moved = true;
+    // Picking a solid up ends what they were doing together; the others walk home.
+    troupe = null;
     const { x, y } = toNdc(event);
     const under = floorAt(x, y);
     if (!under) return;
@@ -382,7 +529,8 @@ export function createPlazaStage(
     } else if (
       event.type === "pointerup" &&
       performance.now() - at <= TAP_MAX_MS &&
-      !piece.reaction
+      !piece.reaction &&
+      !troupe
     ) {
       piece.reaction = startReaction(reactionCount, performance.now());
       reactionCount += 1;
@@ -400,10 +548,46 @@ export function createPlazaStage(
   renderer.setAnimationLoop((now) => {
     const delta = Math.min(0.1, (now - previous) / 1000);
     previous = now;
+
+    if (troupe && now - troupe.start >= ACT_SECONDS[troupe.act] * 1000) {
+      troupe = null;
+      troupeAt = now + between(TROUPE_PAUSE_MS);
+    }
+    // Left alone, the solids start something together now and then (REQ-072).
+    if (!troupe && now >= troupeAt) {
+      troupeAt = now + between(TROUPE_PAUSE_MS);
+      if (pieces.size >= 2) startGroupAct(now);
+    }
+    let joined = 0;
+
     for (const piece of pieces.values()) {
       const lifted = grab?.piece === piece && grab.moved ? 1 : 0;
       piece.held += (lifted - piece.held) * Math.min(1, delta * 14);
-      piece.root.position.y = piece.held * HELD_LIFT;
+
+      const slot = troupe?.slots.get(piece);
+      const home = toWorld(piece.u, piece.v);
+      const pose =
+        troupe && slot !== undefined
+          ? poseAct(
+              troupe.act,
+              (now - troupe.start) / 1000,
+              slot,
+              troupe.slots.size,
+              home,
+              troupe.ring,
+            )
+          : null;
+      joined = Math.max(joined, pose?.joined ?? 0);
+      // Solids glide to where they belong instead of jumping there when an act is cut short.
+      const glide = Math.min(1, delta * 12);
+      const targetX = pose?.x ?? home.x;
+      const targetZ = pose?.z ?? home.z;
+      const snap = grab?.piece === piece || piece.held > 0.01;
+      piece.root.position.x +=
+        (targetX - piece.root.position.x) * (snap ? 1 : glide);
+      piece.root.position.z +=
+        (targetZ - piece.root.position.z) * (snap ? 1 : glide);
+      piece.root.position.y = piece.held * HELD_LIFT + (pose?.lift ?? 0);
 
       // Overshoot slightly, then settle, so the solid "pops" out of the box.
       const t = Math.min(1, (now - piece.popStart) / (POP_SECONDS * 1000));
@@ -412,12 +596,22 @@ export function createPlazaStage(
         Math.max(0.01, pop) * (1 + piece.held * HELD_GROW),
       );
 
-      if (!poseReaction(piece.actor, piece.reaction, now)) {
+      // Left alone, a solid hops, wobbles or spins by itself now and then (REQ-072).
+      if (now >= piece.idleAt) {
+        piece.idleAt = now + between(IDLE_PAUSE_MS);
+        if (!piece.reaction && !troupe && lifted === 0) {
+          piece.reaction = startReaction(Math.floor(Math.random() * 3), now);
+        }
+      }
+
+      if (!poseReaction(piece.actor, pose ? null : piece.reaction, now)) {
         piece.reaction = null;
         // At rest the solid sways a little, as if it were alive.
-        piece.actor.rotation.y = Math.sin(now / 900 + piece.phase) * 0.16;
+        piece.actor.rotation.y =
+          Math.sin(now / 900 + piece.phase) * 0.16 + (pose?.turn ?? 0);
       }
     }
+    layRibbons(joined);
 
     renderer.render(scene, camera);
 
@@ -432,7 +626,12 @@ export function createPlazaStage(
   return {
     addPiece,
     capture: (backdrop) => captureScene(renderer, scene, camera, backdrop),
+    captureOver: (behind) => captureSceneOver(renderer, scene, camera, behind),
     removePiece,
+    startGroupAct: () => startGroupAct(performance.now()),
+    setBare: (bare) => {
+      glow.visible = !bare;
+    },
     dispose: () => {
       renderer.setAnimationLoop(null);
       observer.disconnect();
@@ -446,6 +645,8 @@ export function createPlazaStage(
       glowGeometry.dispose();
       glowMaterial.dispose();
       glowTexture.dispose();
+      ribbonGeometry.dispose();
+      for (const ribbon of ribbons) ribbon.material.dispose();
       kit.dispose();
       renderer.dispose();
     },
