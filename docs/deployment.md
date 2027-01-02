@@ -18,7 +18,7 @@
 | Web の成果物を Android プロジェクトに反映 | `npm run android:sync` |
 | デバッグ版をビルド | `npm run android:build`(出力: `android/app/build/outputs/apk/debug/app-debug.apk`) |
 | つないだ端末に入れる | `npm run android:install` |
-| 起動 | `adb shell am start -n app.nijiiro.oekaki/.MainActivity` |
+| 起動 | `adb shell am start -n app.nijiiro.oekaki.debug/app.nijiiro.oekaki.MainActivity`(デバッグ版はパッケージ名の末尾に `.debug` が付く) |
 
 実機(Pixel)に入れる準備(初回だけ、端末側の操作):
 
@@ -121,7 +121,7 @@ Xcode 27 以上が要る(Capacitor 9 の条件)。この Mac の既定の Xcode 
 
 `~/Library/Android/sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk`
 
-開発用(デバッグ版)とは署名が違うので、デバッグ版が入っている端末には上書きできない。いったんアプリを消してから入れる(その端末の作品は消える)。
+開発用(デバッグ版)はパッケージ名が `app.nijiiro.oekaki.debug` で別のアプリになるので、配布用と同じ端末に並べて入れられる(2027-01-02 から。作品はそれぞれ別に持つ)。それより前のデバッグ版(パッケージ名が配布用と同じ)が入っている端末には、署名が違うので上書きできない。いったんアプリを消してから入れる(その端末の作品は消える)。
 
 ## iOS を配る
 
@@ -162,6 +162,8 @@ iOS の実機では未確認: 音(消音スイッチで止まるか)、指での
 - 2026-12-29: 本番の鍵で署名した `app-release.apk` を、手順どおり Pixel に入れた(開発用を消してから)。
 
 - 2026-12-29: 版 1.0 を GitHub の Releases に公開。
+
+- 2027-01-02: 署名の鍵を作り直した。`~/.nijiiro-oekaki/` が Mac から無くなっており(理由は不明)、控えはパスワードの文字列だけでファイルが無かったため。これより前の鍵で署名した版(2.1 まで)からは上書きで更新できず、いったん消して入れ直すことになる(作品は消える)。オーナーによると、ほかの人にはまだ配っていない。オーナーの Pixel は、新しい鍵で署名したものに入れ直した。
 
 ## ロールバック
 

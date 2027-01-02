@@ -11,6 +11,7 @@ import {
   rainbowHue,
   STAMPS,
   type StampId,
+  stampLayerColor,
   type ToolId,
 } from "../../core/tools";
 
@@ -63,6 +64,8 @@ const MAX_UNDO_STEPS = 30;
 /** Undo memory budget. A full-paper step (clear, big fill) costs about 8 MB. */
 const MAX_UNDO_BYTES = 96 * 1024 * 1024;
 const STAMP_SCALE = 5.5;
+/** Each stamp lands tilted by up to this angle either way, so a row of them looks lively. */
+const STAMP_TILT = 0.2;
 const SPARKLE_GOLD = "#ffc928";
 
 /**
@@ -95,14 +98,17 @@ export function createDrawEngine(
       sizeOf: (patch) => patch.before.data.length + patch.after.data.length,
     });
   let history = newHistory();
-  const stampPaths = new Map<StampId, Path2D>(
-    STAMPS.map((stamp) => [stamp.id, new Path2D(stamp.path)]),
+  const stampLayers = new Map(
+    STAMPS.map((stamp) => [
+      stamp.id,
+      stamp.layers.map((layer) => ({ layer, path: new Path2D(layer.path) })),
+    ]),
   );
 
   let tool: ToolId = "pen";
   let color = "#000000";
   let width = 24;
-  let stamp: StampId = "star";
+  let stamp: StampId = "poop";
   let empty = true;
   let stroke: ActiveStroke | null = null;
   /** Length drawn with the rainbow pen so far; it carries on from stroke to stroke. */
@@ -289,16 +295,21 @@ export function createDrawEngine(
   };
 
   const placeStamp = (at: Point) => {
-    const path = stampPaths.get(stamp);
-    if (!path) return;
+    const layers = stampLayers.get(stamp);
+    if (!layers) return;
     const size = width * STAMP_SCALE;
     context.save();
-    context.translate(at.x - size / 2, at.y - size / 2);
+    context.translate(at.x, at.y);
+    context.rotate((Math.random() * 2 - 1) * STAMP_TILT);
     context.scale(size / 100, size / 100);
-    context.fillStyle = color;
-    context.fill(path);
+    context.translate(-50, -50);
+    for (const { layer, path } of layers) {
+      context.fillStyle = stampLayerColor(layer, color);
+      context.fill(path);
+    }
     context.restore();
-    touch(at, size / 2 + 2);
+    // A tilted stamp reaches as far as the corner of its box.
+    touch(at, (size / 2) * Math.SQRT2 + 2);
     commit("stamp");
   };
 

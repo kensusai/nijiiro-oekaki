@@ -41,6 +41,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // A different package name, so the debug build sits beside the signed release on
+            // one phone instead of replacing it (their signatures differ; see docs/deployment.md).
+            applicationIdSuffix ".debug"
+        }
         release {
             if (keystoreFile.exists()) {
                 signingConfig signingConfigs.release
