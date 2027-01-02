@@ -6,6 +6,7 @@ import { type MusicId, nextMusic } from "../core/settings";
 import type { SolidShape } from "../core/solid/solid";
 import type { SpaceStroke } from "../core/space/strokes";
 import type { WorkHandle } from "../engine/stage/workObject";
+import { AlbumScreen } from "../features/album/AlbumScreen";
 import { CameraScreen } from "../features/camera/CameraScreen";
 import { ColoringScreen } from "../features/coloring/ColoringScreen";
 import { ModelPicker } from "../features/coloring/ModelPicker";
@@ -17,12 +18,20 @@ import {
 import { PlayScreen } from "../features/play/PlayScreen";
 import { SculptScreen } from "../features/sculpt/SculptScreen";
 import { SpaceScreen } from "../features/space/SpaceScreen";
+import { openAlbum } from "../platform/album";
 import { createFileStore } from "../platform/fileStore";
 import { createSoundPlayer } from "../platform/sound";
 import { makeThumbnail } from "./thumbnail";
 
 type ScreenName =
-  "draw" | "sculpt" | "camera" | "pick" | "studio" | "play" | "gallery";
+  | "draw"
+  | "sculpt"
+  | "camera"
+  | "pick"
+  | "studio"
+  | "play"
+  | "gallery"
+  | "album";
 
 /** How long after the last change the work in progress is written to storage. */
 const DRAFT_DELAY_MS = 1200;
@@ -80,6 +89,9 @@ export function App() {
   const activeRef = useRef<"paper" | "studio">("paper");
   // Where the back button of the camera leads.
   const [cameraFrom, setCameraFrom] = useState<"sculpt" | "studio">("sculpt");
+  const [album] = useState(() => openAlbum());
+  // Where the back button of the album leads.
+  const [albumFrom, setAlbumFrom] = useState<"gallery" | "camera">("gallery");
 
   // The tune chosen last time comes back when the app opens.
   useEffect(() => {
@@ -324,6 +336,12 @@ export function App() {
     void refreshWorks();
   };
 
+  const openAlbumFrom = (from: "gallery" | "camera") => {
+    sound.play("pop");
+    setAlbumFrom(from);
+    setScreen("album");
+  };
+
   const handleSave = async () => {
     const saved = await saveCurrent();
     if (saved) {
@@ -444,6 +462,7 @@ export function App() {
             paper: paper.getCanvas(),
           }}
           onBack={() => setScreen("sculpt")}
+          onOpenAlbum={() => openAlbumFrom("camera")}
           playSound={sound.play}
         />
       ) : null}
@@ -451,6 +470,7 @@ export function App() {
         <CameraScreen
           work={studioSource}
           onBack={() => setScreen("studio")}
+          onOpenAlbum={() => openAlbumFrom("camera")}
           playSound={sound.play}
         />
       ) : null}
@@ -498,6 +518,17 @@ export function App() {
           onDelete={(id) => void handleDelete(id)}
           onRetry={() => void refreshWorks()}
           onOpenPlay={() => openPlay("gallery")}
+          onOpenAlbum={() => openAlbumFrom("gallery")}
+        />
+      ) : null}
+      {screen === "album" ? (
+        <AlbumScreen
+          loadItems={album.list}
+          loadMedia={album.load}
+          removeItem={album.remove}
+          onBack={() => setScreen(albumFrom)}
+          onOpenSound={() => sound.play("pop")}
+          onDeleteSound={() => sound.play("away")}
         />
       ) : null}
       {screen === "play" ? (

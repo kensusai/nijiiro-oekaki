@@ -25,6 +25,8 @@ type GalleryScreenProps = {
   onDelete: (id: string) => void;
   onRetry: () => void;
   onOpenPlay: () => void;
+  /** Opens the photos and videos taken in this app. */
+  onOpenAlbum: () => void;
 };
 
 export function GalleryScreen({
@@ -35,6 +37,7 @@ export function GalleryScreen({
   onDelete,
   onRetry,
   onOpenPlay,
+  onOpenAlbum,
 }: GalleryScreenProps) {
   // The work whose delete is waiting for a yes or no.
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -48,6 +51,11 @@ export function GalleryScreen({
         </Group>
         <h1 className={styles.title}>さくひんばこ</h1>
         <Group>
+          <IconButton
+            icon="album"
+            label="しゃしんを みる"
+            onPress={onOpenAlbum}
+          />
           <IconButton icon="park" label="ひろば" onPress={onOpenPlay} />
         </Group>
       </TopBar>

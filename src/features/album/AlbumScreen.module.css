@@ -1,0 +1,125 @@
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.spacer {
+  width: 52px;
+}
+
+.message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 18px;
+  font-weight: 800;
+  position: relative;
+  z-index: 1;
+}
+
+.emptyIcon {
+  color: var(--active-ink);
+  opacity: 0.7;
+}
+
+.retry {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  box-shadow: var(--active-shadow);
+  font-weight: 800;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  align-content: start;
+  padding-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.card {
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #fff;
+  box-shadow: 0 8px 20px rgba(80, 60, 160, 0.2);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.12s ease;
+}
+
+.card:active {
+  transform: scale(0.95);
+}
+
+.thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(80, 60, 160, 0.25);
+  pointer-events: none;
+}
+
+/* One photo or video, over the whole screen. Below the confirm dialog (z-index 10). */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + var(--pad-x))
+    calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + var(--pad-x));
+  background: rgba(30, 20, 60, 0.94);
+}
+
+.viewerBar {
+  display: flex;
+  justify-content: space-between;
+}
+
+.viewerMedia {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.media {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 18px;
+  object-fit: contain;
+}
+
+.viewerGone {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}

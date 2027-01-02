@@ -19,6 +19,8 @@ type CameraScreenProps = {
   /** The work that is laid over the camera picture. */
   work: WorkSource;
   onBack: () => void;
+  /** Opens the photos and videos taken in this app. */
+  onOpenAlbum: () => void;
   playSound: (sound: SoundName) => void;
 };
 
@@ -26,7 +28,12 @@ type CameraScreenProps = {
 const SHOW_FPS = import.meta.env.VITE_SHOW_FPS === "1";
 
 /** Shows the solid over the live camera picture, and takes photos of the two together. */
-export function CameraScreen({ work, onBack, playSound }: CameraScreenProps) {
+export function CameraScreen({
+  work,
+  onBack,
+  onOpenAlbum,
+  playSound,
+}: CameraScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<CameraStage | null>(null);
@@ -191,6 +198,11 @@ export function CameraScreen({ work, onBack, playSound }: CameraScreenProps) {
               onPress={handleSwitch}
             />
           ) : null}
+          <IconButton
+            icon="album"
+            label="しゃしんを みる"
+            onPress={onOpenAlbum}
+          />
         </Group>
       </TopBar>
       {camera.status === "unavailable" ? (
