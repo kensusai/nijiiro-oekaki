@@ -77,7 +77,7 @@ export function DrawScreen({
   const [tool, setTool] = useState<ToolId>("pen");
   const [colorId, setColorId] = useState<PenColorId>("orange");
   const [sizeId, setSizeId] = useState<PenSizeId>("medium");
-  const [stamp, setStamp] = useState<StampId>("star");
+  const [stamp, setStamp] = useState<StampId>("poop");
   const [empty, setEmpty] = useState(true);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const [confirmingClear, setConfirmingClear] = useState(false);
