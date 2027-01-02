@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- The debug build sits beside the release on one phone; its name tells the two apart. -->
+<resources>
+    <string name="app_name">おえかき(テスト)</string>
+    <string name="title_activity_main">おえかき(テスト)</string>
+</resources>
