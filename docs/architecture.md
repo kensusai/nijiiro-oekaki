@@ -53,6 +53,7 @@ app → features → engine → core
 | camera(かめらモード。v2) | REQ-063, 066〜068 | カメラの映像の上に立体を1つ重ねる、動かす・回す・大きさを変える、写真 |
 | coloring(ぬりえ。v2) | REQ-060 | 用意された立体を選ぶ、部分を塗る、ペンで描く |
 | space(くうかんに かく。v2) | REQ-061 | 空間に線を描く、空間を回す |
+| album(しゃしんを みる) | REQ-070, 071 | このアプリで撮った写真と動画を並べる、大きく見る、消す |
 
 v2 で `core` に足したもの: ぬりえの立体の定義(`core/models/`。部分の形・位置・表面の絵の割り付けを数値で持つ)、空間の線の計算(`core/space/`。指の位置 → 空間の点)、かめらモードの位置の計算(`core/overlay.ts`)。three.js の型は使わない。
 
@@ -93,6 +94,7 @@ v2 で `core` に足したもの: ぬりえの立体の定義(`core/models/`。�
 - `0005-sound-synthesis-and-silent-mode.md` — 効果音はアプリ内で合成し、マナーモードは Android 側のコードで見分ける
 - `0009-camera-through-web-api.md` — かめらモードは、Web の標準機能でカメラの映像を受け取り、3D の画面の後ろに敷く
 - `0010-artwork-kinds-save-format-v2.md` — 作品に「種類」を持たせ、保存形式を version 2 にする
+- `0011-photo-album-inside-the-app.md` — アプリで撮った写真と動画の写しを、アプリの中にも持つ(しゃしんの画面)
 - `0008-web-version-on-github-pages.md` — ブラウザで使える版を GitHub Pages で公開する
 - `0007-sound-follows-media-volume.md` — 音はマナーモードではなく、メディアの音量に従う
 - `0006-save-pictures-with-own-plugin.md` — 写真アプリへの保存は、Android の MediaStore を使う自前のプラグインで行う

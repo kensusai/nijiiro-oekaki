@@ -115,6 +115,13 @@ const ICONS = {
       <path {...stroke} d="M8 6l1.5-2.5h5L16 6" />
     </>
   ),
+  album: (
+    <>
+      <rect {...stroke} x="3" y="8" width="15" height="13" rx="3" />
+      <path {...stroke} d="M7 4.5h11a3 3 0 0 1 3 3V17" />
+      <path {...stroke} d="M6.5 17.5l3.5-4 3 3 1.5-1.5 2 2.5" />
+    </>
+  ),
   movie: (
     <>
       <rect {...stroke} x="3" y="6" width="13" height="12" rx="3" />
